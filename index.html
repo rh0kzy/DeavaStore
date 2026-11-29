@@ -65,6 +65,16 @@ h2{font-weight:400;font-size:34px}
 .price{color:var(--silver);margin-top:2px}
 .price s{color:var(--mute);margin-left:8px;font-size:13px}
 .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:60px 0}
+/* instagram */
+.ig{border-top:1px solid var(--line);background:var(--bg);padding:60px 0 70px;text-align:center}
+.ig .script{color:var(--garnet2);font-size:26px}
+.ig h2{font-size:34px;margin:6px 0 8px}
+.ig>p{color:var(--mute);font-size:14px}
+.ig-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:26px 0 22px}
+.ig-grid a{display:block;aspect-ratio:1;overflow:hidden;border-radius:var(--r);border:1px solid var(--line)}
+.ig-grid img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.ig-grid a:hover img{transform:scale(1.06)}
+@media(max-width:720px){.ig-grid{grid-template-columns:repeat(2,1fr)}}
 /* about */
 .about{border-top:1px solid var(--line);background:var(--panel);padding:60px 0;text-align:center}
 .about p{max-width:56ch;margin:14px auto 0;color:var(--mute)}
@@ -136,6 +146,23 @@ form input:focus{outline:0;border-color:var(--garnet2)}
   <div class="grid" id="grid"></div>
 </main>
 
+<section class="ig" id="instagram"><div class="wrap">
+  <div class="script">@deava.store</div>
+  <h2 class="serif">Worn in the wild</h2>
+  <p>Real pieces, real light, straight from our Instagram.</p>
+  <div class="ig-grid">
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 1"><img src="images/look-01.jpg" alt="Deava necklace worn over a black lace top" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 2"><img src="images/look-02.jpg" alt="Deava rings held in a hand" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 3"><img src="images/look-03.jpg" alt="Tonight's Drop bags by Deava" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 4"><img src="images/look-04.jpg" alt="Deava necklace styled with a black top" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 5"><img src="images/look-05.jpg" alt="Deava star charm" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 6"><img src="images/look-06.jpg" alt="Deava pocket watches" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 7"><img src="images/look-07.jpg" alt="Deava studded belt on a white shirt" loading="lazy"></a>
+    <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" aria-label="Deava on Instagram, photo 8"><img src="images/look-08.jpg" alt="Deava studded belt" loading="lazy"></a>
+  </div>
+  <a class="btn ghost" href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener">Follow @deava.store</a>
+</div></section>
+
 <section class="about" id="about"><div class="wrap">
   <h2 class="serif">Made for the ones who wear black on purpose</h2>
   <p>Deava started as a small rack of necklaces and grew into a shop for goth, vintage and dark-romantic accessories. Every piece is picked or made by hand, photographed in natural light and shipped from Algeria.</p>
@@ -154,16 +181,16 @@ form input:focus{outline:0;border-color:var(--garnet2)}
 <script>
 /* ---- DATA: swap `img` with her real photo URLs/paths to replace the drawings ---- */
 const PRODUCTS=[
- {id:1,name:"Garnet Locket Necklace",cat:"Necklaces",price:2400,old:3000,tag:"Tonight's drop",icon:"gem",tint:"#3a1220",desc:"Oval garnet-red stone set in antique silver filigree on a fine chain.",specs:["Silver-tone, nickel free","Chain 45 cm + 5 cm extender","One of a kind"],img:""},
- {id:2,name:"Silver Wing Choker",cat:"Necklaces",price:1800,icon:"wing",tint:"#222030",desc:"Delicate crystal wings that sit at the collarbone. Layers well with lace.",specs:["Crystal accents","Chain 40 cm + 6 cm extender","Lightweight"],img:""},
- {id:3,name:"Velvet Ribbon Cameo",cat:"Necklaces",price:1500,icon:"gem",tint:"#34101c",desc:"Black velvet ribbon with a rose-pink cameo stone. Adjustable clasp.",specs:["Velvet band","Fits 32–38 cm necks","Handmade"],img:""},
- {id:4,name:"Antique Pocket Watch Pendant",cat:"Pocket watches",price:3200,tag:"Low stock",icon:"watch",tint:"#2c2112",desc:"Bronze pocket watch on a long chain with Roman numerals. Working quartz movement.",specs:["Quartz movement","Chain 80 cm","Battery included"],img:""},
- {id:5,name:"Black Roman Pocket Watch",cat:"Pocket watches",price:3400,icon:"watch",tint:"#1c1a24",desc:"Matte black case, silver numerals and a vintage open face.",specs:["Quartz movement","Chain 80 cm","Gift box"],img:""},
- {id:6,name:"Star Bag Charm Set",cat:"Charms & clips",price:1200,icon:"star",tint:"#242030",desc:"Metallic puffed star with polka dot hearts. Clips to bags, keys or belt loops.",specs:["Set of 5 charms","Metal clasp","Faux leather"],img:""},
- {id:7,name:"Winged Hair Stick",cat:"Charms & clips",price:1600,icon:"wing",tint:"#26211b",desc:"Antique silver barrette with feather wing and a slide pin for buns and twists.",specs:["Metal, 11 cm","Holds thick hair","Vintage finish"],img:""},
- {id:8,name:"Studded Lilac Shoulder Bag",cat:"Bags",price:6800,tag:"New",icon:"bag",tint:"#3a2a3a",desc:"Soft faux leather in dusty lilac with studs, buckle and zip pockets.",specs:["Faux leather","32 × 22 cm","Zip closure, 3 pockets"],img:""},
- {id:9,name:"Black Studded Bag",cat:"Bags",price:6800,icon:"bag",tint:"#16131a",desc:"The same slouchy shape in black with silver hardware.",specs:["Faux leather","32 × 22 cm","Zip closure, 3 pockets"],img:""},
- {id:10,name:"Three Skulls Belt",cat:"Belts",price:3900,icon:"skull",tint:"#241a1c",desc:"Black studded belt with a see no evil skull buckle.",specs:["Real leather strap","Sizes S / M / L","Metal buckle"],img:""},
+ {id:1,name:"Garnet Locket Necklace",cat:"Necklaces",price:2400,old:3000,tag:"Tonight's drop",icon:"gem",tint:"#3a1220",desc:"Oval garnet-red stone set in antique silver filigree on a fine chain.",specs:["Silver-tone, nickel free","Chain 45 cm + 5 cm extender","One of a kind"],img:"images/garnet-locket.jpg"},
+ {id:2,name:"Silver Wing Choker",cat:"Necklaces",price:1800,icon:"wing",tint:"#222030",desc:"Delicate crystal wings that sit at the collarbone. Layers well with lace.",specs:["Crystal accents","Chain 40 cm + 6 cm extender","Lightweight"],img:"images/silver-wing-choker.jpg"},
+ {id:3,name:"Velvet Ribbon Cameo",cat:"Necklaces",price:1500,icon:"gem",tint:"#34101c",desc:"Black velvet ribbon with a rose-pink cameo stone. Adjustable clasp.",specs:["Velvet band","Fits 32–38 cm necks","Handmade"],img:"images/velvet-cameo.jpg"},
+ {id:4,name:"Antique Pocket Watch Pendant",cat:"Pocket watches",price:3200,tag:"Low stock",icon:"watch",tint:"#2c2112",desc:"Bronze pocket watch on a long chain with Roman numerals. Working quartz movement.",specs:["Quartz movement","Chain 80 cm","Battery included"],img:"images/antique-pocket-watch.jpg"},
+ {id:5,name:"Black Roman Pocket Watch",cat:"Pocket watches",price:3400,icon:"watch",tint:"#1c1a24",desc:"Matte black case, silver numerals and a vintage open face.",specs:["Quartz movement","Chain 80 cm","Gift box"],img:"images/black-pocket-watch.jpg"},
+ {id:6,name:"Star Bag Charm Set",cat:"Charms & clips",price:1200,icon:"star",tint:"#242030",desc:"Metallic puffed star with polka dot hearts. Clips to bags, keys or belt loops.",specs:["Set of 5 charms","Metal clasp","Faux leather"],img:"images/star-charms.jpg"},
+ {id:7,name:"Winged Hair Stick",cat:"Charms & clips",price:1600,icon:"wing",tint:"#26211b",desc:"Antique silver barrette with feather wing and a slide pin for buns and twists.",specs:["Metal, 11 cm","Holds thick hair","Vintage finish"],img:"images/winged-hair-stick.jpg"},
+ {id:8,name:"Studded Lilac Shoulder Bag",cat:"Bags",price:6800,tag:"New",icon:"bag",tint:"#3a2a3a",desc:"Soft faux leather in dusty lilac with studs, buckle and zip pockets.",specs:["Faux leather","32 × 22 cm","Zip closure, 3 pockets"],img:"images/lilac-bag.jpg"},
+ {id:9,name:"Black Studded Bag",cat:"Bags",price:6800,icon:"bag",tint:"#16131a",desc:"The same slouchy shape in black with silver hardware.",specs:["Faux leather","32 × 22 cm","Zip closure, 3 pockets"],img:"images/black-bag.jpg"},
+ {id:10,name:"Three Skulls Belt",cat:"Belts",price:3900,icon:"skull",tint:"#241a1c",desc:"Black studded belt with a see no evil skull buckle.",specs:["Real leather strap","Sizes S / M / L","Metal buckle"],img:"images/skulls-belt.jpg"},
 ];
 const ICONS={
  gem:'<path d="M50 4v26"/><path d="M50 30c-14 0-22 12-22 24s10 24 22 24 22-12 22-24-8-24-22-24z" fill="#3a0f19"/><ellipse cx="50" cy="54" rx="11" ry="16" fill="#9b2335" stroke="#c0394d"/><path d="M45 46c1-4 5-6 8-5" stroke="#f0b7c0"/>',
@@ -173,7 +200,7 @@ const ICONS={
  bag:'<path d="M28 40c0-24 44-24 44 0"/><path d="M14 40h72l-6 44H20z" fill="#1c1420"/><rect x="40" y="52" width="20" height="14" rx="2"/><path d="M24 50h8M68 50h8M24 60h8M68 60h8" stroke-linecap="round"/>',
  skull:'<path d="M8 40h84M8 60h84" stroke-width="5" stroke="#241a1c"/><path d="M10 36v28M90 36v28"/><path d="M50 20c-14 0-22 10-22 22 0 8 4 12 8 14v10h28V56c4-2 8-6 8-14 0-12-8-22-22-22z" fill="#1c1517"/><circle cx="41" cy="44" r="5"/><circle cx="59" cy="44" r="5"/><path d="M50 52l-3 6h6zM43 66v6M50 66v6M57 66v6"/>'
 };
-const art=p=>p.img?`<img src="${p.img}" alt="${p.name}">`:`<svg viewBox="0 0 100 90" fill="none" stroke="#c9c6d2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[p.icon]}</svg>`;
+const art=p=>p.img?`<img src="${p.img}" alt="${p.name}" loading="lazy">`:`<svg viewBox="0 0 100 90" fill="none" stroke="#c9c6d2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[p.icon]}</svg>`;
 const fmt=n=>n.toLocaleString("en-US").replace(/,/g," ")+" DA";
 const $=s=>document.querySelector(s);
 let cat="All",cart={};

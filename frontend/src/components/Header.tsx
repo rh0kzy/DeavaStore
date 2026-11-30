@@ -43,7 +43,14 @@ export default function Header() {
             </svg>
           </Link>
           {isAdmin && <Link href="/admin">Admin</Link>}
-          {isAdmin ? <><Link href="/orders">Orders</Link><button onClick={() => logout()}>Log out</button></> : null}
+          {isAdmin ? <><Link href="/orders">Orders</Link><button onClick={() => logout()}>Log out</button></> : (
+            <Link href="/login" className="nav-icon" aria-label="Log in" title="Log in">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+              </svg>
+            </Link>
+          )}
           <Link href="/checkout" className="nav-icon" aria-label={"Cart, " + count + " items"} title="Cart">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <path d="M4 7h16l-1.3 13H5.3L4 7z" />

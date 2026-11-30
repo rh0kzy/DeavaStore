@@ -2,6 +2,7 @@
 import { collection, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { cartTotals } from "@/context/CartContext";
+import { deliveryFeeFor } from "./delivery";
 import type { CartItem, Order, OrderStatus, GuestCustomer } from "./types";
 
 /** Sum quantities per product id so duplicated cart lines cannot double-count stock. */
@@ -38,7 +39,9 @@ export function validateCartStock(items: CartItem[], stockById: Record<string, n
 
 export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
-  const { subtotal, delivery, total } = cartTotals(items);
+  const fee = deliveryFeeFor(customer.wilaya, customer.deliveryMethod);
+  if (fee === null) throw new Error("Delivery is not available for " + customer.wilaya + ". Please choose another wilaya or delivery option.");
+  const { subtotal, delivery, total } = cartTotals(items, fee);
   const orderRef = doc(collection(db(), "orders"));
   await runTransaction(db(), async tx => {
     const productIds = [...new Set(items.map(item => item.product.id))];
@@ -58,6 +61,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Pr
       status: "pending",
       wilaya: customer.wilaya,
       address: customer.address,
+      deliveryMethod: customer.deliveryMethod,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });

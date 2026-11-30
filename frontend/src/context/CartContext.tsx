@@ -1,7 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { CartItem, Product } from "@/lib/types";
-import { DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from "@/lib/types";
 
 type CartCtx = {
   items: CartItem[];
@@ -10,16 +9,18 @@ type CartCtx = {
   remove: (productId: string) => void;
   clear: () => void;
   subtotal: number;
-  delivery: number;
-  total: number;
   count: number;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
 
-export function cartTotals(items: CartItem[]) {
+/**
+ * Order totals for a cart. The delivery fee comes from the selected wilaya and
+ * method (see lib/delivery); an empty cart never pays delivery.
+ */
+export function cartTotals(items: CartItem[], deliveryFee = 0) {
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
-  const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+  const delivery = items.length ? deliveryFee : 0;
   return { subtotal, delivery, total: subtotal + delivery };
 }
 
@@ -44,7 +45,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setQty: (productId, qty) => setItems(prev => prev.map(i => i.product.id === productId ? { ...i, qty } : i).filter(i => i.qty > 0)),
     remove: (productId) => setItems(prev => prev.filter(i => i.product.id !== productId)),
     clear: () => setItems([]),
-    ...cartTotals(items),
+    subtotal: cartTotals(items).subtotal,
     count: items.reduce((s, i) => s + i.qty, 0),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

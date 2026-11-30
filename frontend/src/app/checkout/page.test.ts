@@ -1,0 +1,24 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+describe("checkout cart", () => {
+  const source = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+
+  it("lets the customer change quantities", () => {
+    expect(source).toContain("const { items, subtotal, clear, setQty, remove } = useCart();");
+    expect(source).toContain('aria-label={"Decrease quantity of " + i.product.name}');
+    expect(source).toContain('aria-label={"Increase quantity of " + i.product.name}');
+    expect(source).toContain("onClick={() => setQty(i.product.id, i.qty - 1)}");
+    expect(source).toContain("onClick={() => setQty(i.product.id, i.qty + 1)}");
+  });
+
+  it("lets the customer remove a product", () => {
+    expect(source).toContain('aria-label={"Remove " + i.product.name + " from cart"}');
+    expect(source).toContain("onClick={() => remove(i.product.id)}");
+  });
+
+  it("never steps below one or above the available stock", () => {
+    expect(source).toContain("disabled={i.qty <= 1}");
+    expect(source).toContain("disabled={i.qty >= i.product.stock}");
+  });
+});

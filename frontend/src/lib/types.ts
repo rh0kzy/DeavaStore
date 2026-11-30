@@ -1,3 +1,5 @@
+import type { DeliveryMethod } from "./delivery";
+
 export type Category = "Hair accessories" | "Keychains" | "Bags" | "Necklaces" | "Piercings" | "Belts" | "Fake tattoos";
 
 export interface Product {
@@ -26,7 +28,13 @@ export interface UserProfile {
   createdAt: number;
 }
 
-export interface GuestCustomer { name: string; phone: string; wilaya: string; address: string; }
+export interface GuestCustomer {
+  name: string;
+  phone: string;
+  wilaya: string;
+  address: string;
+  deliveryMethod: DeliveryMethod;
+}
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
 
@@ -43,12 +51,9 @@ export interface Order {
   status: OrderStatus;
   wilaya: string;
   address: string;
+  deliveryMethod?: DeliveryMethod;
   createdAt: number;
   updatedAt: number;
 }
 
 export interface CartItem { product: Product; qty: number; }
-
-export const WILAYAS = ["Alger","Oran","Constantine","Blida","Sétif","Annaba","Tizi Ouzou","Béjaïa"] as const;
-export const FREE_DELIVERY_THRESHOLD = 8000;
-export const DELIVERY_FEE = 600;

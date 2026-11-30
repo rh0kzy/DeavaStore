@@ -169,6 +169,9 @@ function OrdersDashboard() {
                                 <div>
                                   <p className="admin-detail-label">Delivery address</p>
                                   <p>{o.wilaya || "—"}, {o.address || "—"}</p>
+                                  <p className="muted">
+                                    {o.deliveryMethod === "stopdesk" ? "Stopdesk pickup" : o.deliveryMethod === "domicile" ? "Home delivery" : "Delivery method —"}
+                                  </p>
                                   <p className="muted">Order #{o.id}</p>
                                 </div>
                                 <div>
@@ -179,6 +182,12 @@ function OrdersDashboard() {
                                       <span>{formatPrice(i.price * i.qty)}</span>
                                     </div>
                                   ))}
+                                  <div className="admin-detail-line">
+                                    <span>Subtotal</span><span>{formatPrice(o.subtotal)}</span>
+                                  </div>
+                                  <div className="admin-detail-line">
+                                    <span>Delivery</span><span>{formatPrice(o.delivery)}</span>
+                                  </div>
                                   <div className="admin-detail-line admin-detail-total">
                                     <span>Total</span><span>{formatPrice(o.total)}</span>
                                   </div>

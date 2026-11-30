@@ -126,8 +126,32 @@ form input,form select,form textarea{width:100%}
 .password-wrap button{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:2px;padding:5px 9px;line-height:1.2}
 .password-wrap button:hover{color:var(--bone);border-color:var(--silver)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px;margin:24px auto;max-width:720px}
+.delivery-methods{border:0;margin:16px 0 4px;padding:0;min-width:0}
+.delivery-methods legend{font-size:13px;color:var(--mute);margin:0 0 6px;padding:0}
+.delivery-option{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
+.delivery-option:hover{border-color:var(--silver)}
+.delivery-option.selected{border-color:var(--garnet2);background:rgba(139,26,52,.1)}
+.delivery-option.disabled{opacity:.5;cursor:not-allowed}
+.delivery-option input[type=radio]{width:auto;margin:0;accent-color:var(--garnet2);flex:none}
+.delivery-option-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.delivery-option-title{color:var(--bone);font-size:14px;font-weight:600}
+.delivery-option-hint{color:var(--mute);font-size:12px;line-height:1.35}
+.delivery-option-price{color:var(--bone);font-size:14px;font-weight:700;white-space:nowrap}
 .product-detail{max-width:1180px}
 .row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cart-lines{list-style:none;padding:0;margin:18px 0 8px;border-top:1px solid var(--line)}
+.cart-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cart-line-info{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cart-line-name{font-family:"Cormorant Garamond",Georgia,serif;font-size:18px;line-height:1.2}
+.cart-line-price{color:var(--mute);font-size:12px}
+.qty-stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:none}
+.qty-stepper button{width:32px;height:32px;display:grid;place-items:center;font-size:16px;line-height:1}
+.qty-stepper button:hover:not(:disabled){color:var(--garnet2)}
+.qty-stepper button:disabled{opacity:.35;cursor:not-allowed}
+.qty-stepper span{min-width:26px;text-align:center;font-size:13px}
+.cart-line-total{font-weight:700;white-space:nowrap;margin-left:auto}
+.cart-line-remove{color:var(--mute);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.cart-line-remove:hover{color:#e8aab8}
 .muted{color:var(--mute)}
 .error{color:#e8aab8;font-size:13px;margin-top:6px}
 .center{text-align:center}

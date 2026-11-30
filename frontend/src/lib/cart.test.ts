@@ -8,16 +8,17 @@ function item(price: number, qty: number): CartItem {
 }
 
 describe("cartTotals", () => {
-  it("adds 600 DA delivery below the free threshold", () => {
-    expect(cartTotals([item(1000, 1)])).toEqual({ subtotal: 1000, delivery: 600, total: 1600 });
+  it("adds the given wilaya delivery fee", () => {
+    expect(cartTotals([item(1000, 1)], 400)).toEqual({ subtotal: 1000, delivery: 400, total: 1400 });
   });
-  it("makes delivery free at exactly 8,000 DA", () => {
-    expect(cartTotals([item(8000, 1)]).delivery).toBe(0);
+  it("uses the stopdesk fee when provided", () => {
+    expect(cartTotals([item(1000, 1)], 250)).toEqual({ subtotal: 1000, delivery: 250, total: 1250 });
   });
-  it("uses zero totals for an empty cart", () => {
-    expect(cartTotals([])).toEqual({ subtotal: 0, delivery: 0, total: 0 });
+  it("charges no delivery on an empty cart", () => {
+    expect(cartTotals([], 400)).toEqual({ subtotal: 0, delivery: 0, total: 0 });
   });
   it("multiplies price by quantity", () => {
-    expect(cartTotals([item(1500, 3)]).subtotal).toBe(4500);
+    expect(cartTotals([item(1500, 3)], 700).subtotal).toBe(4500);
+    expect(cartTotals([item(1500, 3)], 700).total).toBe(5200);
   });
 });

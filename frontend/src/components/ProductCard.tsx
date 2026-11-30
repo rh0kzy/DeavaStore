@@ -2,17 +2,17 @@
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/products";
+import { productImageUrl } from "@/lib/productImages";
 import { useCart } from "@/context/CartContext";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
-  const img = product.imageUrls[0];
   return (
     <article className="card">
-      <div className="ph" style={{position:"relative"}}>
+      <div className="ph">
         {product.tag && <span className="tag">{product.tag}</span>}
-        {img ? <img src={img} alt={product.name} loading="lazy" /> : <span className="muted">No photo yet</span>}
-        <button style={{position:"absolute",right:10,bottom:10,background:"var(--bone)",color:"#150f14",width:38,height:38,borderRadius:"50%"}}
+        <img src={productImageUrl(product)} alt={product.name} loading="lazy" />
+        <button className="add" type="button"
           aria-label={"Add " + product.name + " to cart"}
           disabled={product.stock <= 0}
           onClick={() => add(product)}>+</button>

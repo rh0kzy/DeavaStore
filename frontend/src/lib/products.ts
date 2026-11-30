@@ -1,4 +1,5 @@
-import { collection, getDocs, doc, getDoc, query, where } from "firebase/firestore";
+"use client";
+import { collection, getDocs, doc, getDoc, query, where, setDoc, deleteDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import type { Product } from "./types";
 
@@ -25,9 +26,58 @@ export async function getProducts(): Promise<Product[]> {
   return snap.docs.map(d => toProduct(d.id, d.data() as Record<string, unknown>));
 }
 
+/** Admin listing: includes inactive products too. */
+export async function getAllProducts(): Promise<Product[]> {
+  const snap = await getDocs(collection(db(), "products"));
+  return snap.docs.map(d => toProduct(d.id, d.data() as Record<string, unknown>));
+}
+
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const snap = await getDoc(doc(db(), "products", slug));
   return snap.exists() ? toProduct(snap.id, snap.data() as Record<string, unknown>) : null;
+}
+
+/** Build a Firestore-safe document (undefined fields are omitted, never written). */
+export function productDocument(input: Omit<Product, "id">, now: number = Date.now()): Record<string, unknown> {
+  const data: Record<string, unknown> = {
+    name: input.name,
+    slug: input.slug,
+    category: input.category,
+    price: input.price,
+    description: input.description,
+    specs: input.specs,
+    imageUrls: input.imageUrls,
+    stock: input.stock,
+    active: input.active,
+    createdAt: input.createdAt || now,
+    updatedAt: now,
+  };
+  if (input.oldPrice !== undefined) data.oldPrice = input.oldPrice;
+  if (input.tag !== undefined && input.tag !== "") data.tag = input.tag;
+  return data;
+}
+
+/** Create or update a product; doc id is always the slug. */
+export async function saveProduct(input: Omit<Product, "id">, previousSlug?: string): Promise<void> {
+  await setDoc(doc(db(), "products", input.slug), productDocument(input));
+  // Renaming the slug means a new doc id: remove the old one after the new write.
+  if (previousSlug && previousSlug !== input.slug) {
+    await deleteDoc(doc(db(), "products", previousSlug));
+  }
+}
+
+export async function deleteProduct(slug: string): Promise<void> {
+  await deleteDoc(doc(db(), "products", slug));
+}
+
+/** URL-friendly slug from a product name (accents folded). */
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 export function formatPrice(n: number): string {

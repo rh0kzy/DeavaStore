@@ -1,0 +1,52 @@
+export type Category = "Necklaces" | "Pocket watches" | "Charms & clips" | "Bags" | "Belts";
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  category: Category;
+  price: number;
+  oldPrice?: number;
+  tag?: string;
+  description: string;
+  specs: string[];
+  imageUrls: string[];
+  stock: number;
+  active: boolean;
+  createdAt?: number;
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  name: string;
+  phone: string;
+  wilaya: string;
+  address: string;
+  createdAt: number;
+}
+
+export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+
+export interface OrderItem { productId: string; name: string; price: number; qty: number; }
+
+export interface Order {
+  id: string;
+  customerId: string;
+  customer: { name: string; phone: string };
+  items: OrderItem[];
+  subtotal: number;
+  delivery: number;
+  total: number;
+  status: OrderStatus;
+  wilaya: string;
+  address: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CartItem { product: Product; qty: number; }
+
+export const WILAYAS = ["Alger","Oran","Constantine","Blida","Sétif","Annaba","Tizi Ouzou","Béjaïa"] as const;
+export const FREE_DELIVERY_THRESHOLD = 8000;
+export const DELIVERY_FEE = 600;

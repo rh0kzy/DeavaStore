@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env
+.env.local
+*.tsbuildinfo
+serviceAccount.json
+backend/serviceAccount.json
+.DS_Store

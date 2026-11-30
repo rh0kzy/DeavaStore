@@ -1,0 +1,21 @@
+"use client";
+import { useState } from "react";
+import ProductGrid from "@/components/ProductGrid";
+import { CATEGORIES } from "@/lib/categories";
+
+export default function Shop() {
+  const [cat, setCat] = useState("All");
+  const [q, setQ] = useState("");
+  return (
+    <main className="wrap" style={{paddingTop:34}}>
+      <h1 className="serif">The collection</h1>
+      <div className="toolbar">
+        <div className="chips" role="group" aria-label="Filter by category">
+          {["All", ...CATEGORIES].map(c => <button key={c} className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
+        </div>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" aria-label="Search products" />
+      </div>
+      <ProductGrid category={cat} search={q} />
+    </main>
+  );
+}

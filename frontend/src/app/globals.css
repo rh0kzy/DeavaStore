@@ -138,6 +138,7 @@ form input,form select,form textarea{width:100%}
 .delivery-option-hint{color:var(--mute);font-size:12px;line-height:1.35}
 .delivery-option-price{color:var(--bone);font-size:14px;font-weight:700;white-space:nowrap}
 .product-detail{max-width:1180px}
+.product-actions{display:flex;flex-wrap:wrap;gap:10px}
 .row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cart-lines{list-style:none;padding:0;margin:18px 0 8px;border-top:1px solid var(--line)}
 .cart-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}

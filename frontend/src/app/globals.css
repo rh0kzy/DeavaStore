@@ -138,6 +138,7 @@ form input,form select,form textarea{width:100%}
   .hero{padding:36px 0}
   .hero .wrap{grid-template-columns:1fr;min-height:0;gap:14px}
   .hero .glow{width:min(300px,78vw);height:min(300px,78vw);order:-1;margin:0 auto}
+  .hero .brand img{max-height:min(300px,70vw)}
   .hero h1{font-size:clamp(42px,11vw,64px)}
   .hero p{margin:14px 0 20px}
   .toolbar{flex-direction:column;align-items:stretch;gap:10px;padding:22px 0 14px}
@@ -273,6 +274,8 @@ form input,form select,form textarea{width:100%}
 .admin-catalog-head h2{font-size:28px;line-height:1.2}
 .admin-catalog-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .admin-catalog-actions .admin-search{min-width:min(240px,100%)}
+.modal-backdrop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:20px;overflow-y:auto}
+.modal-card{width:min(760px,100%);max-height:90vh;overflow-y:auto}
 .admin-catalog-search{height:38px;flex:1 1 180px;max-width:260px}
 .admin-product-list{min-width:0}
 .admin-product{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}

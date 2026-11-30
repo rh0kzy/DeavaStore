@@ -38,12 +38,19 @@ print(opaque)
 
   it("keeps the tall emblem contained by height inside the circular glow", () => {
     const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
-    expect(css).toContain("height:min(360px,78%)");
-    expect(css).toContain(".brand img{height:100%;width:auto");
+    expect(css).toContain("height:min(460px,78vw)");
+    expect(css).toContain(".brand{position:relative;z-index:1;display:grid;place-items:center;width:100%;height:100%");
   });
 
   it("leaves the header logo untouched", () => {
     const header = readFileSync(new URL("../components/Header.tsx", import.meta.url), "utf8");
     expect(header).toContain('/images/deava-logo.png');
+  });
+
+  it("caps the emblem with viewport-based dimensions so it cannot overflow into hero copy", () => {
+    const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+    expect(css).toContain("max-height:min(360px,70vw)");
+    expect(css).toContain("height:min(300px,78vw)");
+    expect(css).toContain("max-height:min(300px,70vw)");
   });
 });

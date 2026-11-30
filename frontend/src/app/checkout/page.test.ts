@@ -12,6 +12,11 @@ describe("checkout cart", () => {
     expect(source).toContain("onClick={() => setQty(i.product.id, i.qty + 1)}");
   });
 
+  it("shows each product photo in the cart", () => {
+    expect(source).toContain('import { productImageUrl } from "@/lib/productImages";');
+    expect(source).toContain('<img className="cart-line-photo" src={productImageUrl(i.product)} alt={i.product.name} loading="lazy" />');
+  });
+
   it("lets the customer remove a product", () => {
     expect(source).toContain('aria-label={"Remove " + i.product.name + " from cart"}');
     expect(source).toContain("onClick={() => remove(i.product.id)}");

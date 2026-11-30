@@ -3,6 +3,7 @@ import { useState } from "react";
 import { cartTotals, useCart } from "@/context/CartContext";
 import { placeOrder } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
+import { productImageUrl } from "@/lib/productImages";
 import { DELIVERY_METHODS, WILAYAS, deliveryFee, getWilaya, isWilayaServed } from "@/lib/delivery";
 import type { DeliveryMethod } from "@/lib/delivery";
 
@@ -78,6 +79,7 @@ export default function Checkout() {
         <ul className="cart-lines" aria-label="Items in your cart">
           {items.map(i => (
             <li className="cart-line" key={i.product.id}>
+              <img className="cart-line-photo" src={productImageUrl(i.product)} alt={i.product.name} loading="lazy" />
               <div className="cart-line-info">
                 <span className="cart-line-name">{i.product.name}</span>
                 <span className="cart-line-price">{formatPrice(i.product.price)} each</span>

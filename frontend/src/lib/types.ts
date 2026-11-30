@@ -1,4 +1,4 @@
-export type Category = "Necklaces" | "Pocket watches" | "Charms & clips" | "Bags" | "Belts";
+export type Category = "Hair accessories" | "Keychains" | "Bags" | "Necklaces" | "Piercings" | "Belts" | "Fake tattoos";
 
 export interface Product {
   id: string;

@@ -103,6 +103,14 @@ function ProductManager() {
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState("");
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    if (!showForm) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") resetForm(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showForm]);
 
   const load = useCallback(async () => {
     setLoadingProducts(true);
@@ -128,6 +136,7 @@ function ProductManager() {
     setEditingSlug(null);
     setSlugEdited(false);
     setFile(null);
+    setShowForm(false);
   };
 
   const startEdit = (p: Product) => {
@@ -137,6 +146,7 @@ function ProductManager() {
     setFile(null);
     setError("");
     setNotice("");
+    setShowForm(true);
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -231,8 +241,14 @@ function ProductManager() {
       )}
       {notice && <div className="admin-alert notice" role="status">{notice}</div>}
 
-      <div className="admin-product-layout">
-        <form className="admin-editor" onSubmit={handleSubmit}>
+      {showForm && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={editingSlug ? "Edit product" : "New product"}>
+          <div className="modal-card panel">
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+              <h2 className="serif" style={{fontSize:28,margin:0}}>{editingSlug ? "Edit product" : "New product"}</h2>
+              <button className="btn ghost" type="button" onClick={resetForm}>Close</button>
+            </div>
+            <form className="admin-editor" onSubmit={handleSubmit} style={{margin:0,maxWidth:"none",padding:0,border:0,background:"transparent"}}>
           <div className="admin-editor-head">
             <span className="script">catalog / edit</span>
             <h2 className="serif">{editingSlug ? "Edit product" : "New product"}</h2>
@@ -307,20 +323,26 @@ function ProductManager() {
             {editingSlug && <button className="btn ghost" type="button" disabled={busy} onClick={resetForm}>Cancel</button>}
           </div>
         </form>
+          </div>
+        </div>
+      )}
 
-        <section className="admin-catalog" aria-labelledby="catalog-heading">
-          <div className="admin-catalog-head">
-            <div>
-              <span className="script">your collection</span>
-              <h2 className="serif" id="catalog-heading">Catalog ({products.length})</h2>
-            </div>
+      <section className="admin-catalog" aria-labelledby="catalog-heading">
+        <div className="admin-catalog-head">
+          <div>
+            <span className="script">your collection</span>
+            <h2 className="serif" id="catalog-heading">Catalog ({products.length})</h2>
+          </div>
+          <div className="admin-catalog-actions">
             <label className="admin-search admin-catalog-search">
               <span aria-hidden="true">⌕</span>
               <span className="sr-only">Search products by name, slug or category</span>
               <input type="search" value={catalogQuery} placeholder="Search catalog"
                 onChange={e => setCatalogQuery(e.target.value)} />
             </label>
+            <button className="btn red" type="button" onClick={() => { resetForm(); setShowForm(true); }}>Create new product</button>
           </div>
+        </div>
 
           {loadingProducts ? (
             <div className="admin-state"><p className="muted">Loading products…</p></div>
@@ -364,7 +386,6 @@ function ProductManager() {
             </div>
           )}
         </section>
-      </div>
     </>
   );
 }

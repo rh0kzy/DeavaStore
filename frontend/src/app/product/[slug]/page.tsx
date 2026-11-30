@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getProductBySlug, formatPrice } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { useCart } from "@/context/CartContext";
+import { stockLabel, stockLevel } from "@/lib/stock";
 import type { Product } from "@/lib/types";
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -20,7 +21,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         <div className="price" style={{fontSize:22}}>{formatPrice(product.price)}</div>
         <p className="muted" style={{marginTop:16}}>{product.description}</p>
         <ul className="muted" style={{padding:16}}>{product.specs.map(s => <li key={s}>{s}</li>)}</ul>
-        <p className="muted">{product.stock} in stock</p>
+        <p className={"stock-line stock-" + stockLevel(product.stock)}>{stockLabel(product.stock)}{stockLevel(product.stock) === "low" ? " — only " + product.stock + " left" : ""}</p>
         <button className="btn red" disabled={product.stock <= 0} onClick={() => add(product)}>Add to cart</button>
       </div>
     </main>

@@ -295,6 +295,9 @@ form input,form select,form textarea{width:100%}
 .stock-out{border-color:#8c4a55;color:#e8aab8}
 .stock-low{border-color:#8a6a4a;color:#e2bd8b}
 .stock-in{color:var(--mute)}
+.stock-line{font-size:14px;letter-spacing:.04em}
+.stock-line.stock-low{color:#e2bd8b}
+.stock-line.stock-out{color:#e8aab8}
 .admin-active{border:1px solid var(--garnet2);color:#d3aebb;padding:2px 8px;border-radius:99px;font-size:10px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
 .admin-active.hidden{border-color:var(--line);color:var(--mute)}
 

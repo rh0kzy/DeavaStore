@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { CATEGORIES } from "@/lib/categories";
 import { deleteProduct, formatPrice, getAllProducts, saveProduct, slugify } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
+import { stockLabel, stockLevel } from "@/lib/stock";
 import type { Category, Product } from "@/lib/types";
 
 type FormState = {
@@ -360,7 +361,7 @@ function ProductManager() {
           ) : (
             <div className="admin-product-list">
               {visible.map(p => {
-                const stockClass = p.stock <= 0 ? "out" : p.stock < 5 ? "low" : "in";
+                const stockClass = stockLevel(p.stock);
                 return (
                   <article className="admin-product" key={p.id}>
                     <img className="admin-product-thumb" src={productImageUrl(p)} alt="" loading="lazy" />
@@ -370,7 +371,7 @@ function ProductManager() {
                       <p className="admin-product-price">{formatPrice(p.price)}</p>
                       <div className="admin-product-meta">
                         <span className={"stock-badge stock-" + stockClass}>
-                          {stockClass === "out" ? "Out of stock" : stockClass === "low" ? "Low stock" : "In stock"}
+                          {stockLabel(p.stock)}
                         </span>
                         <span>{p.category}</span>
                         <span className={"admin-active" + (p.active ? "" : " hidden")}>{p.active ? "Active" : "Hidden"}</span>

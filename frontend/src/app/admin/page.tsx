@@ -5,6 +5,7 @@ import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import StatusPill from "@/components/StatusPill";
 import { getAllOrders } from "@/lib/orders";
 import { formatPrice, getAllProducts } from "@/lib/products";
+import { stockLevel } from "@/lib/stock";
 import type { Order, Product } from "@/lib/types";
 
 function shortId(id: string): string { return id.slice(0, 8); }
@@ -49,8 +50,8 @@ function Dashboard() {
   const products = data.products;
   const pending = orders.filter(o => o.status === "pending").length;
   const revenue = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-  const lowStock = products.filter(p => p.stock > 0 && p.stock < 5).length;
-  const outOfStock = products.filter(p => p.stock <= 0).length;
+  const lowStock = products.filter(p => stockLevel(p.stock) === "low").length;
+  const outOfStock = products.filter(p => stockLevel(p.stock) === "out").length;
   const recent = [...orders].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
 
   const stats = [

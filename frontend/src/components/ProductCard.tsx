@@ -3,10 +3,12 @@ import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
+import { stockLabel, stockLevel } from "@/lib/stock";
 import { useCart } from "@/context/CartContext";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
+  const level = stockLevel(product.stock);
   return (
     <article className="card">
       <div className="ph">
@@ -19,7 +21,9 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <h3 className="serif">{product.name}</h3>
       <div className="price">{formatPrice(product.price)}{product.oldPrice ? <s>{formatPrice(product.oldPrice)}</s> : null}</div>
-      {product.stock <= 0 ? <div className="error">Out of stock</div> : product.stock < 5 ? <div className="muted">Low stock</div> : null}
+      {level !== "in" ? (
+        <div className={level === "out" ? "error" : "muted"}>{stockLabel(product.stock)}</div>
+      ) : null}
       <Link href={"/product/" + product.slug} className="muted" style={{fontSize:13}}>Details →</Link>
     </article>
   );

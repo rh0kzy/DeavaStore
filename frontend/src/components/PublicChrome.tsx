@@ -7,7 +7,6 @@ export default function PublicChrome() {
   if (pathname.startsWith("/admin")) return null;
   return (
     <>
-      <div className="promo">Free delivery over 8,000 DA · Delivery in 3–7 days across Algeria</div>
       <Header />
     </>
   );

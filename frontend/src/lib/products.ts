@@ -1,5 +1,5 @@
 "use client";
-import { collection, getDocs, doc, getDoc, query, where, setDoc, deleteDoc } from "firebase/firestore";
+import { collection, getDocs, doc, getDoc, query, where, runTransaction, deleteDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import type { Product } from "./types";
 
@@ -57,13 +57,20 @@ export function productDocument(input: Omit<Product, "id">, now: number = Date.n
   return data;
 }
 
-/** Create or update a product; doc id is always the slug. */
+/** Create or update a product; doc id is always the slug. Refuses to overwrite a different product. */
 export async function saveProduct(input: Omit<Product, "id">, previousSlug?: string): Promise<void> {
-  await setDoc(doc(db(), "products", input.slug), productDocument(input));
-  // Renaming the slug means a new doc id: remove the old one after the new write.
-  if (previousSlug && previousSlug !== input.slug) {
-    await deleteDoc(doc(db(), "products", previousSlug));
-  }
+  await runTransaction(db(), async tx => {
+    const nextRef = doc(db(), "products", input.slug);
+    const existing = await tx.get(nextRef);
+    if (existing.exists() && input.slug !== previousSlug) {
+      throw new Error(`A product already uses the slug "${input.slug}". Choose another slug.`);
+    }
+    tx.set(nextRef, productDocument(input));
+    // Renaming the slug changes the doc id: write and delete in one transaction.
+    if (previousSlug && previousSlug !== input.slug) {
+      tx.delete(doc(db(), "products", previousSlug));
+    }
+  });
 }
 
 export async function deleteProduct(slug: string): Promise<void> {

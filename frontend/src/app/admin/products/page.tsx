@@ -101,7 +101,8 @@ export default function AdminProducts() {
     setError("");
     setNotice("");
     const name = form.name.trim();
-    const slug = form.slug.trim() || slugify(name);
+    // Slugs are doc ids and Storage paths: always keep them URL/path safe.
+    const slug = slugify(form.slug) || slugify(name);
     const price = Number(form.price);
     const stock = Number(form.stock);
     const oldPrice = form.oldPrice.trim() === "" ? undefined : Number(form.oldPrice);
@@ -110,6 +111,11 @@ export default function AdminProducts() {
     if (!Number.isFinite(price) || price < 0) { setError("Price must be a number of at least 0."); return; }
     if (oldPrice !== undefined && (!Number.isFinite(oldPrice) || oldPrice < 0)) { setError("Old price must be a number of at least 0."); return; }
     if (!Number.isInteger(stock) || stock < 0) { setError("Stock must be a whole number of at least 0."); return; }
+    // Check before uploading: the image path is the slug, so a collision would clobber another product's image.
+    if (products.some(p => p.slug === slug && p.slug !== editingSlug)) {
+      setError(`A product already uses the slug "${slug}". Choose another slug.`);
+      return;
+    }
 
     setBusy(true);
     try {

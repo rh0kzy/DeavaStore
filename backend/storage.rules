@@ -2,12 +2,17 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function isAdmin() {
-      return request.auth != null && firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data != null;
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
     }
+
+    // Product images are public; only admins may upload, replace or delete them.
     match /products/{file} {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // Everything else is denied by default (rules only grant, never subtract).
     match /{allPaths=**} {
       allow read: if false;
       allow write: if false;

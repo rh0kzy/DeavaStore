@@ -1,10 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/lib/admin";
 import { CATEGORIES } from "@/lib/categories";
-import { storage } from "@/lib/firebase";
 import { deleteProduct, formatPrice, getAllProducts, saveProduct, slugify } from "@/lib/products";
 import type { Category, Product } from "@/lib/types";
 
@@ -45,6 +43,49 @@ function formFromProduct(p: Product): FormState {
 
 function message(err: unknown): string {
   return err instanceof Error ? err.message : "Something went wrong. Please try again.";
+}
+
+type CloudinarySignature = {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+};
+
+/** Get a server-side signature, then upload the file straight to Cloudinary. */
+async function uploadToCloudinary(file: File, idToken: string): Promise<string> {
+  const signResponse = await fetch("/api/cloudinary/sign", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${idToken}` },
+  });
+  if (!signResponse.ok) {
+    const body = await signResponse.json().catch(() => null) as { error?: string } | null;
+    throw new Error(body?.error ?? `Signing endpoint returned HTTP ${signResponse.status}.`);
+  }
+  const signed = await signResponse.json() as Partial<CloudinarySignature> & { error?: string };
+  if (!signed.cloudName || !signed.apiKey || !signed.timestamp || !signed.signature || !signed.folder) {
+    throw new Error(signed.error ?? "Invalid signature response from the server.");
+  }
+
+  const body = new FormData();
+  body.append("file", file);
+  body.append("api_key", signed.apiKey);
+  body.append("timestamp", String(signed.timestamp));
+  body.append("signature", signed.signature);
+  body.append("folder", signed.folder);
+
+  const uploadResponse = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/image/upload`,
+    { method: "POST", body },
+  );
+  const result = await uploadResponse.json().catch(() => null) as
+    | { secure_url?: string; error?: { message?: string } }
+    | null;
+  if (!uploadResponse.ok || !result?.secure_url) {
+    throw new Error(result?.error?.message ?? `Cloudinary upload returned HTTP ${uploadResponse.status}.`);
+  }
+  return result.secure_url;
 }
 
 export default function AdminProducts() {
@@ -101,7 +142,7 @@ export default function AdminProducts() {
     setError("");
     setNotice("");
     const name = form.name.trim();
-    // Slugs are doc ids and Storage paths: always keep them URL/path safe.
+    // Slugs are Firestore doc ids: always keep them URL safe.
     const slug = slugify(form.slug) || slugify(name);
     const price = Number(form.price);
     const stock = Number(form.stock);
@@ -111,7 +152,7 @@ export default function AdminProducts() {
     if (!Number.isFinite(price) || price < 0) { setError("Price must be a number of at least 0."); return; }
     if (oldPrice !== undefined && (!Number.isFinite(oldPrice) || oldPrice < 0)) { setError("Old price must be a number of at least 0."); return; }
     if (!Number.isInteger(stock) || stock < 0) { setError("Stock must be a whole number of at least 0."); return; }
-    // Check before uploading: the image path is the slug, so a collision would clobber another product's image.
+    // Check before uploading: a duplicate slug would collide with another product's Firestore doc.
     if (products.some(p => p.slug === slug && p.slug !== editingSlug)) {
       setError(`A product already uses the slug "${slug}". Choose another slug.`);
       return;
@@ -122,9 +163,9 @@ export default function AdminProducts() {
       let imageUrls = form.imageUrls;
       if (file) {
         try {
-          const imageRef = ref(storage(), `products/${slug}.jpg`);
-          await uploadBytes(imageRef, file);
-          const url = await getDownloadURL(imageRef);
+          if (!user) throw new Error("You must be signed in to upload images.");
+          const idToken = await user.getIdToken();
+          const url = await uploadToCloudinary(file, idToken);
           imageUrls = [url, ...imageUrls.filter(u => u !== url)];
         } catch (err) {
           throw new Error("Image upload failed: " + message(err));
@@ -226,7 +267,7 @@ export default function AdminProducts() {
         Active (visible in the shop)
       </label>
 
-      <label htmlFor="product-image">Product image (optional, uploaded to Storage)</label>
+      <label htmlFor="product-image">Product image (optional, uploaded to Cloudinary)</label>
       <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp"
         onChange={e => setFile(e.target.files?.[0] ?? null)} />
       {form.imageUrls.length > 0 && <p className="muted">{form.imageUrls.length} existing image(s) kept.</p>}

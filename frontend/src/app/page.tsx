@@ -24,7 +24,7 @@ export default function Home() {
           </div>
         </div>
         <div className="glow">
-          <div className="brand"><img src="/images/hero-necklace.png" alt="Ornate Deava heart locket necklace" /></div>
+          <div className="brand"><img src="/images/hero-necklace.png" alt="Ornate silver bat pendant necklace" /></div>
           <span className="sparkle sparkle-a" aria-hidden="true" />
           <span className="sparkle sparkle-b" aria-hidden="true" />
         </div>

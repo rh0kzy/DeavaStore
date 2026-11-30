@@ -6,8 +6,8 @@ Replace the hero’s script wordmark visual with a single, isolated necklace fro
 
 ## Decisions
 
-- Focal piece: the ornate silver heart locket with filigree, near the centre-right of the photo.
-- Asset: a transparent PNG cropped from the supplied photo, with the light fabric background removed.
+- Focal piece: the ornate silver bat pendant necklace supplied later as `/home/aymen/Downloads/Ornate Silver Bat Pendant Necklace.webp` (replacing the earlier heart-locket concept).
+- Asset: a transparent PNG cropped from the supplied bat-pendant image, with the light background removed.
 - Presentation: the necklace sits inside the existing circular wine-red radial glow, gently swaying like a hanging pendant.
 - Motion: slow pendulum sway, a soft garnet glow pulse, and a few subtle floating sparkles. Motion is disabled under `prefers-reduced-motion`.
 - Scope: hero artwork only; header logo, product photos, and layout structure stay unchanged.

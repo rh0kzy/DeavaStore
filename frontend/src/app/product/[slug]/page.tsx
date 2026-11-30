@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getProductBySlug, formatPrice } from "@/lib/products";
+import { productImageUrl } from "@/lib/productImages";
 import { useCart } from "@/context/CartContext";
 import type { Product } from "@/lib/types";
 
@@ -12,8 +13,8 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   useEffect(() => { if (slug) getProductBySlug(slug).then(setProduct).catch(() => setProduct(null)); }, [slug]);
   if (!product) return <main className="wrap"><p className="muted">Loading…</p></main>;
   return (
-    <main className="wrap panel" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:26}}>
-      <div>{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.name} style={{width:"100%",borderRadius:8}} /> : null}</div>
+    <main className="wrap panel product-detail">
+      <div><img className="product-photo" src={productImageUrl(product)} alt={product.name} /></div>
       <div>
         <h1 className="serif" style={{fontSize:44}}>{product.name}</h1>
         <div className="price" style={{fontSize:22}}>{formatPrice(product.price)}</div>

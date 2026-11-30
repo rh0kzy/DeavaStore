@@ -13,7 +13,10 @@ export default function Shop() {
         <div className="chips" role="group" aria-label="Filter by category">
           {["All", ...CATEGORIES].map(c => <button key={c} className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
         </div>
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" aria-label="Search products" />
+        <div className="shop-search">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search jewelry, bags, belts" aria-label="Search products" />
+        </div>
       </div>
       <ProductGrid category={cat} search={q} />
     </main>

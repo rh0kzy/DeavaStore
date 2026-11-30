@@ -8,8 +8,10 @@ export default function Header() {
   const { count } = useCart();
   return (
     <header><div className="wrap bar">
-      <Link href="/" className="script" style={{fontSize:28}}>Deava</Link>
-      <nav>
+      <Link href="/" className="logo" aria-label="Deava home">
+        <img src="/images/deava-logo.png" alt="" />
+      </Link>
+      <nav aria-label="Main navigation">
         <Link href="/shop">Shop</Link>
         <Link href="/#instagram">Instagram</Link>
         {isAdmin && <Link href="/admin">Admin</Link>}

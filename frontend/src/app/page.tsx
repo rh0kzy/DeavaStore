@@ -1,15 +1,31 @@
 import ProductGrid from "@/components/ProductGrid";
 
+const LOOKS = [
+  { file: "look-01", alt: "Deava necklace worn over a black lace top" },
+  { file: "look-02", alt: "Deava rings held in a hand" },
+  { file: "look-03", alt: "Tonight's Drop bags by Deava" },
+  { file: "look-04", alt: "Deava necklace styled with a black top" },
+  { file: "look-05", alt: "Deava star charm" },
+  { file: "look-06", alt: "Deava pocket watches" },
+  { file: "look-07", alt: "Deava studded belt on a white shirt" },
+  { file: "look-08", alt: "Deava studded belt" },
+];
+
 export default function Home() {
   return (
     <>
-      <section className="hero"><div className="wrap">
+      <section className="hero" id="top"><div className="wrap">
         <div>
           <h1 className="serif">Jewelry for<br />every <em>version</em><br />of you.</h1>
           <p>Handmade and curated accessories: pocket watch pendants, garnet lockets, silver wings and studded belts. New pieces drop every week and sell out fast.</p>
-          <a className="btn red" href="#shop">Shop tonight's drop</a><a className="btn ghost" href="#about">Our story</a>
+          <div className="hero-actions">
+            <a className="btn red" href="#shop">Shop tonight&apos;s drop</a>
+            <a className="btn ghost" href="#about">Our story</a>
+          </div>
         </div>
-        <div className="brand">Deava</div>
+        <div className="glow">
+          <div className="brand"><img src="/images/deava-logo.png" alt="Deava" /></div>
+        </div>
       </div></section>
       <div className="info"><span>Handmade &amp; curated</span><span>Cash on delivery</span><span>Order confirmed by phone</span><span>Exchanges within 48h</span></div>
       <main className="wrap" id="shop">
@@ -21,8 +37,11 @@ export default function Home() {
         <h2 className="serif">Worn in the wild</h2>
         <p className="muted">Real pieces, real light, straight from our Instagram.</p>
         <div className="ig-grid">
-          {["look-01","look-02","look-03","look-04","look-05","look-06","look-07","look-08"].map(n => (
-            <img key={n} src={"/images/" + n + ".jpg"} alt="Deava jewelry styled by customers" loading="lazy" />
+          {LOOKS.map((look, index) => (
+            <a key={look.file} href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener"
+              aria-label={`Deava on Instagram, photo ${index + 1}`}>
+              <img src={"/images/" + look.file + ".jpg"} alt={look.alt} loading="lazy" />
+            </a>
           ))}
         </div>
         <a className="btn ghost" href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener">Follow @deava.store</a>

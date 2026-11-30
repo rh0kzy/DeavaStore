@@ -84,7 +84,7 @@ export default function Header() {
                 <button type="button" onClick={() => { logout(); setOpen(false); }}>Log out</button>
               </>
             ) : (
-              <Link href="/login" onClick={() => setOpen(false)}>Admin log in</Link>
+              <Link href="/login" onClick={() => setOpen(false)}>Login</Link>
             )}
             <Link href="/checkout" onClick={() => setOpen(false)}>Cart ({count})</Link>
           </nav>

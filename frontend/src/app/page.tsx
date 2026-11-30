@@ -24,7 +24,9 @@ export default function Home() {
           </div>
         </div>
         <div className="glow">
-          <div className="brand"><img src="/images/deava-logo.png" alt="Deava" /></div>
+          <div className="brand"><img src="/images/hero-necklace.png" alt="Ornate Deava heart locket necklace" /></div>
+          <span className="sparkle sparkle-a" aria-hidden="true" />
+          <span className="sparkle sparkle-b" aria-hidden="true" />
         </div>
       </div></section>
       <div className="info"><span>Handmade &amp; curated</span><span>Cash on delivery</span><span>Order confirmed by phone</span><span>Exchanges within 48h</span></div>

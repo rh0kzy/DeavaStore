@@ -15,7 +15,7 @@ Complete on branch `feat/cloudinary-upload`. Firebase Storage uploads in the adm
 
 ## Commit
 
-`1d7d02fb2d5aa457ebf6eefce3fda3b93e5449c8`
+`8c057bb6cc272e85f9571425de0c5dab9e490d76` (implementation commit; this report is recorded in a follow-up docs commit so it can name the implementation SHA without a self-reference).
 
 ## Tests
 

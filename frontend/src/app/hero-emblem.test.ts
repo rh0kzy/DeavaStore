@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -17,5 +18,32 @@ describe("hero emblem markup", () => {
     expect(css).toContain("@keyframes glow-pulse");
     expect(css).toContain("@media(prefers-reduced-motion:reduce)");
     expect(css).toContain("animation:pendulum 7s");
+  });
+
+  it("has a transparent background and no retained shadow under the locket", () => {
+    const script = `
+from PIL import Image
+import numpy as np
+im = Image.open('/home/aymen/Projects/DeavaStore/frontend/public/images/hero-necklace.png').convert('RGBA')
+a = np.array(im)
+assert a.shape[2] == 4, 'PNG must have alpha'
+h = a.shape[0]
+tail = a[int(h * 0.97):, :, 3]
+opaque = int(tail.max())
+print(opaque)
+`;
+    const opaque = Number(execFileSync("python3", ["-c", script]).toString().trim());
+    expect(opaque).toBeLessThan(200);
+  });
+
+  it("keeps the tall emblem contained by height inside the circular glow", () => {
+    const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+    expect(css).toContain("height:min(360px,78%)");
+    expect(css).toContain(".brand img{height:100%;width:auto");
+  });
+
+  it("leaves the header logo untouched", () => {
+    const header = readFileSync(new URL("../components/Header.tsx", import.meta.url), "utf8");
+    expect(header).toContain('/images/deava-logo.png');
   });
 });

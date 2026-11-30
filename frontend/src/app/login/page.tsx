@@ -13,7 +13,8 @@ export default function Login() {
       e.preventDefault(); setError("");
       try { await login(email, password); router.push("/admin"); } catch { setError("Invalid email or password."); }
     }}>
-      <h1 className="serif" style={{fontSize:38}}>Admin log in</h1>
+      <img src="/images/deava-logo.png" alt="Deava" style={{display:"block",width:"min(190px,60%)",margin:"0 auto 18px"}} />
+      <h1 className="serif center" style={{fontSize:38}}>Admin log in</h1>
       <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" />
       {error && <p className="error">{error}</p>}

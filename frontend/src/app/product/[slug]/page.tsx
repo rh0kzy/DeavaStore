@@ -20,6 +20,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         <div className="price" style={{fontSize:22}}>{formatPrice(product.price)}</div>
         <p className="muted" style={{marginTop:16}}>{product.description}</p>
         <ul className="muted" style={{padding:16}}>{product.specs.map(s => <li key={s}>{s}</li>)}</ul>
+        <p className="muted">{product.stock} in stock</p>
         <button className="btn red" disabled={product.stock <= 0} onClick={() => add(product)}>Add to cart</button>
       </div>
     </main>

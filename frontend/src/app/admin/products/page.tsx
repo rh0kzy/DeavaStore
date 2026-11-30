@@ -101,14 +101,18 @@ function ProductManager() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoadingProducts(true);
     try {
       setProducts(await getAllProducts());
+      setError("");
+      setLoadFailed(false);
     } catch (err) {
       setError("Could not load products: " + message(err));
+      setLoadFailed(true);
     } finally {
       setLoadingProducts(false);
     }
@@ -138,6 +142,7 @@ function ProductManager() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setLoadFailed(false);
     setNotice("");
     const name = form.name.trim();
     // Slugs are Firestore doc ids: always keep them URL safe.
@@ -196,6 +201,7 @@ function ProductManager() {
   const handleDelete = async (p: Product) => {
     if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
     setError("");
+    setLoadFailed(false);
     setNotice("");
     setBusy(true);
     try {
@@ -217,7 +223,12 @@ function ProductManager() {
 
   return (
     <>
-      {error && <div className="admin-alert error" role="alert">{error}</div>}
+      {error && (
+        <div className="admin-alert error" role="alert">
+          <span>{error}</span>
+          {loadFailed && <button className="btn ghost" type="button" onClick={() => void load()}>Try again</button>}
+        </div>
+      )}
       {notice && <div className="admin-alert notice" role="status">{notice}</div>}
 
       <div className="admin-product-layout">

@@ -26,25 +26,27 @@ export function useAdminAccess(): boolean { return useContext(AdminAccessContext
 export default function AdminShell({ title, description, children }: AdminShellProps) {
   const { user, loading, logout } = useAuth();
   const [allowed, setAllowed] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState(false);
   const pathname = usePathname();
 
+  // Re-check admins/{uid} on every mount so a revoked role is picked up when
+  // navigating, while AuthContext covers the initial auth state.
   useEffect(() => {
     if (loading) return;
-    if (!user) { setAllowed(false); setChecking(false); return; }
+    if (!user) { setAllowed(false); setChecked(false); return; }
     let cancelled = false;
-    setChecking(true);
+    setChecked(false);
     isAdmin(user.uid)
-      .then(admin => { if (!cancelled) { setAllowed(admin); setChecking(false); } })
-      .catch(() => { if (!cancelled) { setAllowed(false); setChecking(false); } });
+      .then(admin => { if (!cancelled) { setAllowed(admin); setChecked(true); } })
+      .catch(() => { if (!cancelled) { setAllowed(false); setChecked(true); } });
     return () => { cancelled = true; };
   }, [user, loading]);
 
-  const pending = loading || (Boolean(user) && checking);
-  if (pending) {
+  // Until the check resolves, show loading — never a false "Access denied".
+  if (loading || (Boolean(user) && !checked)) {
     return <main className="wrap admin-gate"><p className="muted">Loading admin area…</p></main>;
   }
-  if (!allowed) {
+  if (!allowed || !user) {
     return (
       <main className="wrap admin-gate">
         <div className="admin-state">

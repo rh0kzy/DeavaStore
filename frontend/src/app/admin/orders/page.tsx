@@ -137,7 +137,14 @@ function OrdersDashboard() {
                     return (
                       <Fragment key={o.id}>
                         <tr className={"admin-row" + (open ? " open" : "")} onClick={() => setExpanded(open ? null : o.id)}>
-                          <td data-label="Order"><span className="mono">#{shortId(o.id)}</span></td>
+                          <td data-label="Order">
+                            <button className="admin-order-toggle" type="button" aria-expanded={open}
+                              aria-controls={"order-detail-" + o.id}
+                              onClick={e => { e.stopPropagation(); setExpanded(open ? null : o.id); }}>
+                              <span className="mono">#{shortId(o.id)}</span>
+                              <span className="admin-order-chevron" aria-hidden="true">▾</span>
+                            </button>
+                          </td>
                           <td data-label="Customer">
                             <span className="admin-cell-main">{o.customer?.name || "Guest"}</span>
                             <span className="admin-cell-sub mono">{o.customer?.phone || "—"}</span>
@@ -156,7 +163,7 @@ function OrdersDashboard() {
                           </td>
                         </tr>
                         {open && (
-                          <tr className="admin-order-detail">
+                          <tr className="admin-order-detail" id={"order-detail-" + o.id}>
                             <td colSpan={7}>
                               <div className="admin-detail-grid">
                                 <div>
@@ -188,7 +195,7 @@ function OrdersDashboard() {
             </div>
           )}
           {!isEmpty && visible.length > 0 && (
-            <p className="admin-hint">Select a row to see the delivery address and item lines.</p>
+            <p className="admin-hint">Select an order number (or its row) to see the delivery address and item lines.</p>
           )}
         </>
       )}

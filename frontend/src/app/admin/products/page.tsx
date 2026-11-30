@@ -54,8 +54,11 @@ type CloudinarySignature = {
 };
 
 /** Get a server-side signature, then upload the file straight to Cloudinary. */
-async function uploadToCloudinary(file: File): Promise<string> {
-  const signResponse = await fetch("/api/cloudinary/sign", { method: "POST" });
+async function uploadToCloudinary(file: File, idToken: string): Promise<string> {
+  const signResponse = await fetch("/api/cloudinary/sign", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${idToken}` },
+  });
   if (!signResponse.ok) {
     const body = await signResponse.json().catch(() => null) as { error?: string } | null;
     throw new Error(body?.error ?? `Signing endpoint returned HTTP ${signResponse.status}.`);
@@ -160,7 +163,9 @@ export default function AdminProducts() {
       let imageUrls = form.imageUrls;
       if (file) {
         try {
-          const url = await uploadToCloudinary(file);
+          if (!user) throw new Error("You must be signed in to upload images.");
+          const idToken = await user.getIdToken();
+          const url = await uploadToCloudinary(file, idToken);
           imageUrls = [url, ...imageUrls.filter(u => u !== url)];
         } catch (err) {
           throw new Error("Image upload failed: " + message(err));

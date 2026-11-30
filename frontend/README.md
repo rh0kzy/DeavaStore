@@ -18,7 +18,7 @@ Next.js (App Router, React 19, TypeScript) storefront connected to Firebase, wit
 ## Cloudinary
 
 - Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in the environment; the secret is server-only and must never be exposed to the browser. `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` is an optional public copy of the cloud name for client-side image URLs.
-- `POST /api/cloudinary/sign` generates a timestamped SHA1 signature for the `deavastore/products` folder. The admin products page requests that signature, uploads the file directly to `https://api.cloudinary.com/<cloudName>/image/upload`, and stores `secure_url` in the product's `imageUrls`.
+- `POST /api/cloudinary/sign` requires the signed-in admin's Firebase ID token in the `Authorization: Bearer <idToken>` header. It verifies the token (via Firebase Auth `accounts:lookup` with the public web API key) and the caller's `admins/{uid}` document (via the Firestore REST API with the same token) before generating a timestamped SHA1 signature for the `deavastore/products` folder. Anonymous and non-admin callers get 401/403. The admin products page then uploads the file directly to `https://api.cloudinary.com/<cloudName>/image/upload` and stores `secure_url` in the product's `imageUrls`. No privileged credential is added: the Cloudinary secret stays server-only.
 
 ## Rules
 

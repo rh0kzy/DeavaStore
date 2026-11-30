@@ -23,9 +23,17 @@ export default function Header() {
   return (
     <>
       <header><div className="wrap bar">
+        <div className="bar-left">
+          <button className={"menu-toggle" + (open ? " active" : "")} type="button"
+            aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu"
+            onClick={() => setOpen(v => !v)}>
+            <span /><span /><span />
+          </button>
+        </div>
         <Link href="/" className="logo" aria-label="Deava home" onClick={() => setOpen(false)}>
           <img src="/images/deava-logo.png" alt="" />
         </Link>
+        <div className="bar-right">
         <nav className="desktop-nav" aria-label="Main navigation">
           <Link href="/shop" className="nav-icon" aria-label="Shop" title="Shop">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -66,11 +74,7 @@ export default function Header() {
             </svg>
             <span>{count}</span>
           </Link>
-          <button className={"menu-toggle" + (open ? " active" : "")} type="button"
-            aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu"
-            onClick={() => setOpen(v => !v)}>
-            <span /><span /><span />
-          </button>
+        </div>
         </div>
       </div></header>
 

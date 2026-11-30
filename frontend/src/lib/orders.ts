@@ -2,7 +2,7 @@
 import { collection, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { cartTotals } from "@/context/CartContext";
-import type { CartItem, Order, OrderStatus, UserProfile } from "./types";
+import type { CartItem, Order, OrderStatus, GuestCustomer } from "./types";
 
 /** Sum quantities per product id so duplicated cart lines cannot double-count stock. */
 function quantitiesByProduct(items: CartItem[]): Record<string, number> {
@@ -36,7 +36,7 @@ export function validateCartStock(items: CartItem[], stockById: Record<string, n
   return errors;
 }
 
-export async function placeOrder(profile: UserProfile, items: CartItem[]): Promise<string> {
+export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
   const { subtotal, delivery, total } = cartTotals(items);
   const orderRef = doc(collection(db(), "orders"));
@@ -45,20 +45,19 @@ export async function placeOrder(profile: UserProfile, items: CartItem[]): Promi
     const products = await Promise.all(productIds.map(id => tx.get(doc(db(), "products", id))));
     const stockById: Record<string, number> = Object.create(null);
     products.forEach((snap, i) => {
-      // A missing product leaves its stock undefined; validateCartStock reports it.
       if (snap.exists()) stockById[productIds[i]] = Number(snap.data()?.stock ?? 0);
     });
     const errors = validateCartStock(items, stockById);
     if (errors.length) throw new Error(errors.join(" "));
 
     tx.set(orderRef, {
-      customerId: profile.uid,
-      customer: { name: profile.name, phone: profile.phone },
+      customerId: "guest",
+      customer: { name: customer.name, phone: customer.phone },
       items: items.map(i => ({ productId: i.product.id, name: i.product.name, price: i.product.price, qty: i.qty })),
       subtotal, delivery, total,
       status: "pending",
-      wilaya: profile.wilaya,
-      address: profile.address,
+      wilaya: customer.wilaya,
+      address: customer.address,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });

@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, type User } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { auth, db, firebaseConfigured } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/types";
 
@@ -11,7 +11,6 @@ type AuthCtx = {
   isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -41,13 +40,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthCtx = {
     user, profile, isAdmin, loading,
     login: (email, password) => signInWithEmailAndPassword(auth(), email, password).then(() => undefined),
-    register: async (email, password, name) => {
-      const cred = await createUserWithEmailAndPassword(auth(), email, password);
-      await setDoc(doc(db(), "users", cred.user.uid), {
-        uid: cred.user.uid, email, name, phone: "", wilaya: "", address: "",
-        createdAt: serverTimestamp(),
-      });
-    },
     logout: () => signOut(auth()),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

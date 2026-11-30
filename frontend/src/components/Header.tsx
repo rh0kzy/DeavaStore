@@ -30,7 +30,7 @@ export default function Header() {
           <Link href="/shop">Shop</Link>
           <Link href="/#instagram">Instagram</Link>
           {isAdmin && <Link href="/admin">Admin</Link>}
-          {user ? <><Link href="/orders">Orders</Link><button onClick={() => logout()}>Log out</button></> : <><Link href="/login">Log in</Link><Link href="/register">Sign up</Link></>}
+          {isAdmin ? <><Link href="/orders">Orders</Link><button onClick={() => logout()}>Log out</button></> : null}
           <Link href="/checkout">Cart ({count})</Link>
         </nav>
         <div className="mobile-actions">
@@ -59,16 +59,13 @@ export default function Header() {
             <Link href="/#instagram" onClick={() => setOpen(false)}>Instagram</Link>
             <Link href="/orders" onClick={() => setOpen(false)}>Orders</Link>
             {isAdmin && <Link href="/admin" onClick={() => setOpen(false)}>Admin</Link>}
-            {user ? (
+            {isAdmin ? (
               <>
-                <Link href="/login" onClick={() => setOpen(false)}>Account</Link>
+                <Link href="/orders" onClick={() => setOpen(false)}>Orders</Link>
                 <button type="button" onClick={() => { logout(); setOpen(false); }}>Log out</button>
               </>
             ) : (
-              <>
-                <Link href="/login" onClick={() => setOpen(false)}>Log in</Link>
-                <Link href="/register" onClick={() => setOpen(false)}>Sign up</Link>
-              </>
+              <Link href="/login" onClick={() => setOpen(false)}>Admin log in</Link>
             )}
             <Link href="/checkout" onClick={() => setOpen(false)}>Cart ({count})</Link>
           </nav>

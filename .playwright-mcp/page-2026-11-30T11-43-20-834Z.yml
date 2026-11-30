@@ -1,0 +1,81 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]: Free delivery over 8,000 DA · Delivery in 3–7 days across Algeria
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link "Deava home" [ref=e5] [cursor=pointer]:
+        - /url: /
+      - navigation "Main navigation" [ref=e6]:
+        - link "Shop" [ref=e7] [cursor=pointer]:
+          - /url: /shop
+        - link "Instagram" [ref=e8] [cursor=pointer]:
+          - /url: /#instagram
+        - link "Log in" [ref=e9] [cursor=pointer]:
+          - /url: /login
+        - link "Sign up" [ref=e10] [cursor=pointer]:
+          - /url: /register
+        - link "Cart (0)" [ref=e11] [cursor=pointer]:
+          - /url: /checkout
+  - generic [ref=e13]:
+    - generic [ref=e14]:
+      - heading [level=1] [ref=e15]:
+        - text: Jewelry forevery
+        - emphasis [ref=e16]: version
+        - text: of you.
+      - paragraph [ref=e17]: "Handmade and curated accessories: pocket watch pendants, garnet lockets, silver wings and studded belts. New pieces drop every week and sell out fast."
+      - generic [ref=e18]:
+        - link "Shop tonight's drop" [ref=e19] [cursor=pointer]:
+          - /url: "#shop"
+        - link "Our story" [ref=e20] [cursor=pointer]:
+          - /url: "#about"
+    - img "Deava" [ref=e23]
+  - generic [ref=e24]:
+    - generic [ref=e25]: Handmade & curated
+    - generic [ref=e26]: Cash on delivery
+    - generic [ref=e27]: Order confirmed by phone
+    - generic [ref=e28]: Exchanges within 48h
+  - main [ref=e29]:
+    - generic [ref=e30]:
+      - heading "The collection" [level=2] [ref=e31]
+      - link "See all →" [ref=e32] [cursor=pointer]:
+        - /url: /shop
+    - paragraph [ref=e33]: Loading products…
+  - generic [ref=e35]:
+    - generic [ref=e36]: "@deava.store"
+    - heading "Worn in the wild" [level=2] [ref=e37]
+    - paragraph [ref=e38]: Real pieces, real light, straight from our Instagram.
+    - generic [ref=e39]:
+      - link [ref=e40] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava necklace worn over a black lace top" [ref=e41]
+      - link [ref=e42] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava rings held in a hand" [ref=e43]
+      - link [ref=e44] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Tonight's Drop bags by Deava" [ref=e45]
+      - link [ref=e46] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava necklace styled with a black top" [ref=e47]
+      - link [ref=e48] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava star charm" [ref=e49]
+      - link [ref=e50] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava pocket watches" [ref=e51]
+      - link [ref=e52] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava studded belt on a white shirt" [ref=e53]
+      - link [ref=e54] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+        - img "Deava studded belt" [ref=e55]
+    - link "Follow @deava.store" [ref=e56] [cursor=pointer]:
+      - /url: https://www.instagram.com/deava.store/
+  - generic [ref=e58]:
+    - heading "Made for the ones who wear black on purpose" [level=2] [ref=e59]
+    - paragraph [ref=e60]: Deava started as a small rack of necklaces and grew into a shop for goth, vintage and dark-romantic accessories. Every piece is picked or made by hand, photographed in natural light and shipped from Algeria.
+  - contentinfo [ref=e61]:
+    - generic [ref=e62]:
+      - text: © Deava · Aesthetic store, Algeria ·
+      - link "@deava.store" [ref=e63] [cursor=pointer]:
+        - /url: https://www.instagram.com/deava.store/
+  - alert [ref=e64]

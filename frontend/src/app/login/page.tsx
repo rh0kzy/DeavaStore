@@ -11,9 +11,9 @@ export default function Login() {
   return (
     <main className="wrap"><form className="panel" onSubmit={async e => {
       e.preventDefault(); setError("");
-      try { await login(email, password); router.push("/orders"); } catch { setError("Invalid email or password."); }
+      try { await login(email, password); router.push("/admin"); } catch { setError("Invalid email or password."); }
     }}>
-      <h1 className="serif" style={{fontSize:38}}>Log in</h1>
+      <h1 className="serif" style={{fontSize:38}}>Admin log in</h1>
       <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" />
       {error && <p className="error">{error}</p>}

@@ -43,10 +43,8 @@ service cloud.firestore {
     // so a customer cannot cancel a pending order. Creation is locked to the
     // signed-in user and to the 'pending' initial status.
     match /orders/{orderId} {
-      allow read: if isOwner(resource.data.customerId) || isAdmin();
-      allow create: if signedIn()
-        && request.resource.data.customerId == request.auth.uid
-        && request.resource.data.status == 'pending';
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.status == 'pending';
       allow update: if isAdmin();
       allow delete: if false;
     }

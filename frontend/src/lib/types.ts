@@ -26,6 +26,8 @@ export interface UserProfile {
   createdAt: number;
 }
 
+export interface GuestCustomer { name: string; phone: string; wilaya: string; address: string; }
+
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
 
 export interface OrderItem { productId: string; name: string; price: number; qty: number; }

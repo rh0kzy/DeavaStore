@@ -27,11 +27,30 @@ export default function Header() {
           <img src="/images/deava-logo.png" alt="" />
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
-          <Link href="/shop">Shop</Link>
-          <Link href="/#instagram">Instagram</Link>
+          <Link href="/shop" className="nav-icon" aria-label="Shop" title="Shop">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 10v10h16V10" />
+              <path d="M3 10l1.8-5h14.4L21 10" />
+              <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+              <path d="M9 20v-5h6v5" />
+            </svg>
+          </Link>
+          <Link href="/#instagram" className="nav-icon" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17" cy="7" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </Link>
           {isAdmin && <Link href="/admin">Admin</Link>}
           {isAdmin ? <><Link href="/orders">Orders</Link><button onClick={() => logout()}>Log out</button></> : null}
-          <Link href="/checkout">Cart ({count})</Link>
+          <Link href="/checkout" className="nav-icon" aria-label={"Cart, " + count + " items"} title="Cart">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <path d="M4 7h16l-1.3 13H5.3L4 7z" />
+              <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+            </svg>
+            <span className="nav-count">{count}</span>
+          </Link>
         </nav>
         <div className="mobile-actions">
           <Link href="/checkout" className="cart-mini" aria-label={"Cart, " + count + " items"} onClick={() => setOpen(false)}>

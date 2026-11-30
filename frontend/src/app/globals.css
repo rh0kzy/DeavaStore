@@ -23,6 +23,9 @@ header{position:sticky;top:0;z-index:20;background:rgba(11,9,12,.94);backdrop-fi
 .bar .logo img{display:block;width:100%;height:auto}
 .bar nav{display:flex;gap:8px 18px;align-items:center;font-size:14px;flex-wrap:wrap}
 .bar nav a:hover,.bar nav button:hover{color:var(--silver)}
+.bar nav a.nav-icon{display:inline-flex;align-items:center;gap:6px;line-height:1}
+.bar nav a.nav-icon svg{display:block}
+.nav-count{min-width:20px;height:20px;padding:0 5px;border:1px solid var(--line);border-radius:99px;display:grid;place-items:center;font-size:11px;line-height:1;color:var(--bone)}
 .mobile-actions{display:none;align-items:center;gap:12px}
 .cart-mini{display:inline-flex;align-items:center;gap:5px;color:var(--bone)}
 .cart-mini span{min-width:21px;height:21px;padding:0 5px;border:1px solid var(--line);border-radius:99px;display:grid;place-items:center;font-size:11px;line-height:1}

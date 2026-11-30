@@ -6,3 +6,5 @@ node_modules/
 serviceAccount.json
 backend/serviceAccount.json
 .DS_Store
+
+.playwright-mcp/

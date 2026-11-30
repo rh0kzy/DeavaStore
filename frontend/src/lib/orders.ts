@@ -4,14 +4,32 @@ import { db } from "./firebase";
 import { cartTotals } from "@/context/CartContext";
 import type { CartItem, Order, OrderStatus, UserProfile } from "./types";
 
+/** Sum quantities per product id so duplicated cart lines cannot double-count stock. */
+function quantitiesByProduct(items: CartItem[]): Record<string, number> {
+  const qtyById: Record<string, number> = Object.create(null);
+  for (const item of items) {
+    qtyById[item.product.id] = (qtyById[item.product.id] ?? 0) + item.qty;
+  }
+  return qtyById;
+}
+
 /** Pure stock validation shared by placeOrder and its unit tests. */
 export function validateCartStock(items: CartItem[], stockById: Record<string, number>): string[] {
+  const qtyById = quantitiesByProduct(items);
   const errors: string[] = [];
+  const seen = new Set<string>();
   for (const item of items) {
+    if (seen.has(item.product.id)) continue;
+    seen.add(item.product.id);
+    const qty = qtyById[item.product.id];
+    if (!Number.isInteger(qty) || qty <= 0) {
+      errors.push("Invalid quantity for " + item.product.name);
+      continue;
+    }
     const stock = stockById[item.product.id];
     if (typeof stock !== "number" || !Number.isFinite(stock) || stock < 0) {
       errors.push("Product no longer available: " + item.product.name);
-    } else if (stock < item.qty) {
+    } else if (stock < qty) {
       errors.push("Not enough stock for " + item.product.name);
     }
   }
@@ -23,12 +41,12 @@ export async function placeOrder(profile: UserProfile, items: CartItem[]): Promi
   const { subtotal, delivery, total } = cartTotals(items);
   const orderRef = doc(collection(db(), "orders"));
   await runTransaction(db(), async tx => {
-    const products = await Promise.all(items.map(item => tx.get(doc(db(), "products", item.product.id))));
-    const stockById: Record<string, number> = {};
-    items.forEach((item, i) => {
-      const snap = products[i];
+    const productIds = [...new Set(items.map(item => item.product.id))];
+    const products = await Promise.all(productIds.map(id => tx.get(doc(db(), "products", id))));
+    const stockById: Record<string, number> = Object.create(null);
+    products.forEach((snap, i) => {
       // A missing product leaves its stock undefined; validateCartStock reports it.
-      if (snap.exists()) stockById[item.product.id] = Number(snap.data()?.stock ?? 0);
+      if (snap.exists()) stockById[productIds[i]] = Number(snap.data()?.stock ?? 0);
     });
     const errors = validateCartStock(items, stockById);
     if (errors.length) throw new Error(errors.join(" "));
@@ -44,8 +62,9 @@ export async function placeOrder(profile: UserProfile, items: CartItem[]): Promi
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    items.forEach(item => {
-      tx.update(doc(db(), "products", item.product.id), { stock: stockById[item.product.id] - item.qty });
+    const qtyById = quantitiesByProduct(items);
+    productIds.forEach(id => {
+      tx.update(doc(db(), "products", id), { stock: stockById[id] - qtyById[id] });
     });
   });
   return orderRef.id;

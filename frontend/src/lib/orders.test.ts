@@ -43,4 +43,22 @@ describe("validateCartStock", () => {
   it("returns one error when stock is negative", () => {
     expect(validateCartStock([item("p1", 1)], { p1: -1 })).toHaveLength(1);
   });
+
+  it("aggregates duplicate product ids before checking stock", () => {
+    expect(validateCartStock([item("p1", 3), item("p1", 2)], { p1: 5 })).toEqual([]);
+    expect(validateCartStock([item("p1", 3), item("p1", 2)], { p1: 4 })).toEqual([
+      "Not enough stock for Test product",
+    ]);
+  });
+
+  it("rejects non-positive and non-integer quantities", () => {
+    expect(validateCartStock([item("p1", 0)], { p1: 5 })).toHaveLength(1);
+    expect(validateCartStock([item("p1", -2)], { p1: 5 })).toHaveLength(1);
+    expect(validateCartStock([item("p1", 1.5)], { p1: 5 })).toHaveLength(1);
+  });
+
+  it("rejects non-numeric stock values", () => {
+    expect(validateCartStock([item("p1", 1)], { p1: NaN })).toHaveLength(1);
+    expect(validateCartStock([item("p1", 1)], { p1: "5" as unknown as number })).toHaveLength(1);
+  });
 });

@@ -18,16 +18,17 @@ client, so all authorization lives in these rules — never trust UI checks.
 
 | Collection | Read | Create / delete | Update |
 | --- | --- | --- | --- |
-| products/{id} | anyone (public catalogue) | admins only | admins: any fields; authenticated shoppers: stock only, resulting stock >= 0 and <= current stock (decrement only) |
+| products/{id} | anyone (public catalogue) | admins only | admins: any fields; authenticated shoppers: stock only, strictly decreasing and resulting stock >= 0 |
 | users/{uid} | owner or admin | owner or admin | owner or admin |
 | admins/{uid} | owner only | nobody | nobody |
 | orders/{id} | owner (customerId == uid) or admin | authenticated user, customerId == request.auth.uid, status == 'pending' | admins only |
 
 The shopper stock decrement exists solely to support the atomic order
-transaction in frontend/src/lib/orders.ts: one transaction reads each product,
-validates the cart with the pure validateCartStock helper, writes the pending
-order, then reduces stock. A client cannot increase stock, edit prices, or
-touch any other product field.
+transaction in frontend/src/lib/orders.ts: one transaction reads each distinct
+product, validates the cart with the pure validateCartStock helper (quantities
+are summed per product id, so duplicate cart lines are counted once), writes the
+pending order, then reduces each product's stock once. A client cannot increase
+stock, make a no-op update, edit prices, or touch any other product field.
 
 Because only admins can update an order, a customer cannot cancel a pending
 order; the admin is the only actor that may move an order to cancelled (or

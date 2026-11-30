@@ -19,7 +19,7 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       <h3 className="serif">{product.name}</h3>
       <div className="price">{formatPrice(product.price)}{product.oldPrice ? <s>{formatPrice(product.oldPrice)}</s> : null}</div>
-      {product.stock <= 0 ? <div className="error">Out of stock</div> : product.stock < 5 ? <div className="muted">Low stock</div> : null}
+      {product.stock <= 0 ? <div className="error">Out of stock</div> : null}
       <Link href={"/product/" + product.slug} className="muted" style={{fontSize:13}}>Details →</Link>
     </article>
   );

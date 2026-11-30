@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CartProvider>
             <PublicChrome />
             {children}
-            <footer><div className="wrap">© Deava · Aesthetic store, Algeria · <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener">@deava.store</a></div></footer>
+            <footer><div className="wrap">© Deava · Aesthetic store, Algeria · <Link href="/contact">Contact</Link></div></footer>
           </CartProvider>
         </AuthProvider>
       </body>

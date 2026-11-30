@@ -43,13 +43,20 @@ export default function Header() {
               <path d="M9 20v-5h6v5" />
             </svg>
           </Link>
-          <a href="https://www.instagram.com/deava.store/" className="nav-icon" aria-label="Instagram" title="Instagram" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17" cy="7" r="1" fill="currentColor" stroke="none" />
+          <Link href="/shop#categories" className="nav-icon" aria-label="Categories" title="Categories">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="7" height="7" rx="1" />
+              <rect x="13.5" y="3.5" width="7" height="7" rx="1" />
+              <rect x="3.5" y="13.5" width="7" height="7" rx="1" />
+              <rect x="13.5" y="13.5" width="7" height="7" rx="1" />
             </svg>
-          </a>
+          </Link>
+          <Link href="/contact" className="nav-icon" aria-label="Contact" title="Contact">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
+              <path d="m4 6.5 8 6.5 8-6.5" />
+            </svg>
+          </Link>
           {isAdmin && <Link href="/admin">Admin</Link>}
           {isAdmin ? <><Link href="/orders">Orders</Link><button onClick={() => logout()}>Log out</button></> : (
             <Link href="/login" className="nav-icon" aria-label="Log in" title="Log in">
@@ -86,7 +93,8 @@ export default function Header() {
           </div>
           <nav aria-label="Mobile navigation">
             <Link href="/shop" onClick={() => setOpen(false)}>Shop</Link>
-            <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener" onClick={() => setOpen(false)}>Instagram</a>
+            <Link href="/shop#categories" onClick={() => setOpen(false)}>Categories</Link>
+            <Link href="/contact" onClick={() => setOpen(false)}>Contact</Link>
             <Link href="/orders" onClick={() => setOpen(false)}>Orders</Link>
             {isAdmin && <Link href="/admin" onClick={() => setOpen(false)}>Admin</Link>}
             {isAdmin ? (

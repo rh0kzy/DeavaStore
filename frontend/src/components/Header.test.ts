@@ -16,3 +16,12 @@ describe("mobile navigation", () => {
     expect(source).not.toContain("Admin log in");
   });
 });
+
+describe("contact and categories navigation", () => {
+  it("links to contact and categories without instagram", () => {
+    const source = readFileSync(new URL("./Header.tsx", import.meta.url), "utf8");
+    expect(source).toContain('href="/contact"');
+    expect(source).toContain(">Categories</Link>");
+    expect(source.toLowerCase()).not.toContain("instagram");
+  });
+});

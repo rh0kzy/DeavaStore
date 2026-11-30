@@ -26,4 +26,13 @@ describe("checkout cart", () => {
     expect(source).toContain("disabled={i.qty <= 1}");
     expect(source).toContain("disabled={i.qty >= i.product.stock}");
   });
+
+  it("confirms the order was received by WhatsApp", () => {
+    expect(source).toContain("Your order has been received.");
+    expect(source).toContain("a call on WhatsApp to confirm it.");
+    expect(source).toContain("await placeOrder(");
+    expect(source).toContain("clear(); setDone(true);");
+    expect(source.indexOf("await placeOrder(")).toBeLessThan(source.indexOf("clear(); setDone(true);"));
+    expect(source).not.toMatch(/catch \(err\) \{[^}]*setDone\(true\)/);
+  });
 });

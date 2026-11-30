@@ -23,7 +23,7 @@ export default function Checkout() {
   const served = isWilayaServed(selected);
   const { delivery, total } = cartTotals(items, fee ?? 0);
 
-  if (done) return <main className="wrap panel center"><h1 className="script" style={{fontSize:48}}>Thank you</h1><p className="muted">Order received. We'll call you to confirm before shipping.</p><a className="btn" href="/shop" style={{marginTop:16}}>Keep browsing</a></main>;
+  if (done) return <main className="wrap panel center"><h1 className="script" style={{fontSize:48}}>Thank you</h1><p className="muted">Your order has been received. You'll receive a message or a call on WhatsApp to confirm it.</p><a className="btn" href="/shop" style={{marginTop:16}}>Keep browsing</a></main>;
 
   return (
     <main className="wrap"><h1 className="serif" style={{fontSize:40}}>Checkout</h1>
@@ -35,7 +35,7 @@ export default function Checkout() {
         } catch (err) { setError(err instanceof Error ? err.message : "Could not place order."); }
         finally { setBusy(false); }
       }}>
-        <p className="muted" style={{marginBottom:14}}>No account needed. We confirm every order by phone.</p>
+        <p className="muted" style={{marginBottom:14}}>No account needed. We confirm every order on WhatsApp.</p>
         <label htmlFor="name">Full name</label><input id="name" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
         <label htmlFor="phone">Phone</label><input id="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="0X XX XX XX XX" value={phone} onChange={e => setPhone(e.target.value)} />
         <label htmlFor="wilaya">Wilaya</label>
@@ -101,7 +101,7 @@ export default function Checkout() {
         <div className="row"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
         <div className="row"><span>Delivery</span><span>{unavailable ? "Unavailable" : formatPrice(delivery)}</span></div>
         <div className="row"><strong>Total to pay</strong><strong>{formatPrice(total)}</strong></div>
-        <p className="muted" style={{fontSize:13}}>Cash on delivery. We'll call you to confirm before shipping.</p>
+        <p className="muted" style={{fontSize:13}}>Cash on delivery. We'll message or call you on WhatsApp to confirm before shipping.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn red" style={{marginTop:18,width:"100%"}} disabled={busy || !items.length || unavailable}>{busy ? "Placing order…" : "Place order"}</button>
       </form>

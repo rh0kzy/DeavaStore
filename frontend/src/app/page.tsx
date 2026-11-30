@@ -37,9 +37,8 @@ export default function Home() {
         <h2 className="serif">Worn in the wild</h2>
         <p className="muted">Real pieces, real light, straight from our Instagram.</p>
         <div className="ig-grid">
-          {LOOKS.map((look, index) => (
-            <a key={look.file} href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener"
-              aria-label={`Deava on Instagram, photo ${index + 1}`}>
+          {LOOKS.map((look) => (
+            <a key={look.file} href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener">
               <img src={"/images/" + look.file + ".jpg"} alt={look.alt} loading="lazy" />
             </a>
           ))}

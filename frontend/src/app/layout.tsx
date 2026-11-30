@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -7,6 +7,13 @@ import Header from "@/components/Header";
 export const metadata: Metadata = {
   title: "Deava — Jewelry for every version of you",
   description: "Handmade and curated gothic jewelry, watches and accessories. Delivery across Algeria.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#291119" }],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import PasswordField from "@/components/PasswordField";
 
 export default function Register() {
   const { register } = useAuth();
@@ -15,7 +16,7 @@ export default function Register() {
       <h1 className="serif" style={{fontSize:38}}>Create your account</h1>
       <label htmlFor="name">Full name</label><input id="name" autoComplete="name" required value={name} onChange={e => setName(e.target.value)} />
       <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
-      <label htmlFor="password">Password</label><input id="password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} />
+      <PasswordField id="password" value={password} onChange={setPassword} autoComplete="new-password" minLength={6} />
       {error && <p className="error">{error}</p>}
       <button className="btn red" style={{marginTop:20}} type="submit">Sign up</button>
     </form></main>

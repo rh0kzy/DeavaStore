@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
-import Header from "@/components/Header";
+import PublicChrome from "@/components/PublicChrome";
 
 export const metadata: Metadata = {
   title: "Deava — Jewelry for every version of you",
@@ -22,8 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AuthProvider>
           <CartProvider>
-            <div className="promo">Free delivery over 8,000 DA · Delivery in 3–7 days across Algeria</div>
-            <Header />
+            <PublicChrome />
             {children}
             <footer><div className="wrap">© Deava · Aesthetic store, Algeria · <a href="https://www.instagram.com/deava.store/" target="_blank" rel="noopener">@deava.store</a></div></footer>
           </CartProvider>

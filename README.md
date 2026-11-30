@@ -16,3 +16,7 @@ python3 -m http.server 8000
 ## Deployment
 
 Deployed on Vercel via Git integration: every push to `main` creates a preview deployment, and production deployments are created from the main branch as configured in Vercel.
+
+## Firebase
+
+Project: will-bc33c (web app DeavaStore). Config via NEXT_PUBLIC_FIREBASE_* env vars.

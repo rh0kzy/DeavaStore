@@ -4,20 +4,35 @@ import { db } from "./firebase";
 import { cartTotals } from "@/context/CartContext";
 import type { CartItem, Order, OrderStatus, UserProfile } from "./types";
 
+/** Pure stock validation shared by placeOrder and its unit tests. */
+export function validateCartStock(items: CartItem[], stockById: Record<string, number>): string[] {
+  const errors: string[] = [];
+  for (const item of items) {
+    const stock = stockById[item.product.id];
+    if (typeof stock !== "number" || !Number.isFinite(stock) || stock < 0) {
+      errors.push("Product no longer available: " + item.product.name);
+    } else if (stock < item.qty) {
+      errors.push("Not enough stock for " + item.product.name);
+    }
+  }
+  return errors;
+}
+
 export async function placeOrder(profile: UserProfile, items: CartItem[]): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
   const { subtotal, delivery, total } = cartTotals(items);
   const orderRef = doc(collection(db(), "orders"));
   await runTransaction(db(), async tx => {
     const products = await Promise.all(items.map(item => tx.get(doc(db(), "products", item.product.id))));
-    const stocks: number[] = [];
+    const stockById: Record<string, number> = {};
     items.forEach((item, i) => {
       const snap = products[i];
-      if (!snap.exists()) throw new Error("Product no longer available: " + item.product.name);
-      const stock = Number(snap.data()?.stock ?? 0);
-      stocks.push(stock);
-      if (stock < item.qty) throw new Error("Not enough stock for " + item.product.name);
+      // A missing product leaves its stock undefined; validateCartStock reports it.
+      if (snap.exists()) stockById[item.product.id] = Number(snap.data()?.stock ?? 0);
     });
+    const errors = validateCartStock(items, stockById);
+    if (errors.length) throw new Error(errors.join(" "));
+
     tx.set(orderRef, {
       customerId: profile.uid,
       customer: { name: profile.name, phone: profile.phone },
@@ -29,8 +44,8 @@ export async function placeOrder(profile: UserProfile, items: CartItem[]): Promi
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    items.forEach((item, i) => {
-      tx.update(doc(db(), "products", item.product.id), { stock: stocks[i] - item.qty });
+    items.forEach(item => {
+      tx.update(doc(db(), "products", item.product.id), { stock: stockById[item.product.id] - item.qty });
     });
   });
   return orderRef.id;

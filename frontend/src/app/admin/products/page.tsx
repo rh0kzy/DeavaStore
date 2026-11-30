@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import { useAuth } from "@/context/AuthContext";
-import { isAdmin } from "@/lib/admin";
 import { CATEGORIES } from "@/lib/categories";
 import { deleteProduct, formatPrice, getAllProducts, saveProduct, slugify } from "@/lib/products";
+import { productImageUrl } from "@/lib/productImages";
 import type { Category, Product } from "@/lib/types";
 
 type FormState = {
@@ -88,38 +89,39 @@ async function uploadToCloudinary(file: File, idToken: string): Promise<string> 
   return result.secure_url;
 }
 
-export default function AdminProducts() {
-  const { user, loading } = useAuth();
-  const [allowed, setAllowed] = useState(false);
+function ProductManager() {
+  const allowed = useAdminAccess();
+  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [catalogQuery, setCatalogQuery] = useState("");
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [slugEdited, setSlugEdited] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
+    setLoadingProducts(true);
     try {
       setProducts(await getAllProducts());
+      setError("");
+      setLoadFailed(false);
     } catch (err) {
       setError("Could not load products: " + message(err));
+      setLoadFailed(true);
+    } finally {
+      setLoadingProducts(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!user) { setAllowed(false); setProducts([]); return; }
-    let cancelled = false;
-    isAdmin(user.uid)
-      .then(admin => {
-        if (cancelled) return;
-        setAllowed(admin);
-        if (admin) void load();
-      })
-      .catch(() => { if (!cancelled) setAllowed(false); });
-    return () => { cancelled = true; };
-  }, [user, load]);
+    if (!allowed) { setProducts([]); return; }
+    void load();
+  }, [allowed, load]);
 
   const resetForm = () => {
     setForm(EMPTY_FORM);
@@ -140,6 +142,7 @@ export default function AdminProducts() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setLoadFailed(false);
     setNotice("");
     const name = form.name.trim();
     // Slugs are Firestore doc ids: always keep them URL safe.
@@ -198,6 +201,7 @@ export default function AdminProducts() {
   const handleDelete = async (p: Product) => {
     if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
     setError("");
+    setLoadFailed(false);
     setNotice("");
     setBusy(true);
     try {
@@ -212,83 +216,163 @@ export default function AdminProducts() {
     }
   };
 
-  if (loading) return <main className="wrap"><p className="muted">Loading…</p></main>;
-  if (!allowed) return <main className="wrap panel center"><p className="muted">Access denied.</p></main>;
+  const q = catalogQuery.trim().toLowerCase();
+  const visible = products.filter(p =>
+    !q || p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q) || p.category.toLowerCase().includes(q),
+  );
 
-  return <main className="wrap">
-    <h1 className="serif" style={{fontSize:44}}>Products</h1>
-    <p className="muted">Create, edit and delete products. Changes are saved to Firestore.</p>
-    {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p className="muted" role="status">{notice}</p>}
-
-    <form className="panel" onSubmit={handleSubmit}>
-      <h2 className="serif" style={{fontSize:28}}>{editingSlug ? "Edit product" : "New product"}</h2>
-      <label htmlFor="product-name">Name *</label>
-      <input id="product-name" value={form.name} autoComplete="off" required
-        onChange={e => { const name = e.target.value; setForm(prev => ({ ...prev, name, slug: slugEdited ? prev.slug : slugify(name) })); }} />
-
-      <label htmlFor="product-slug">Slug (generated from the name, editable)</label>
-      <input id="product-slug" value={form.slug} autoComplete="off" required
-        onChange={e => { setSlugEdited(true); setForm(prev => ({ ...prev, slug: e.target.value })); }} />
-
-      <label htmlFor="product-category">Category</label>
-      <select id="product-category" value={form.category}
-        onChange={e => setForm(prev => ({ ...prev, category: e.target.value as Category }))}>
-        {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-      </select>
-
-      <label htmlFor="product-price">Price (DA) *</label>
-      <input id="product-price" type="number" min="0" step="0.01" value={form.price} autoComplete="off" required
-        onChange={e => setForm(prev => ({ ...prev, price: e.target.value }))} />
-
-      <label htmlFor="product-oldprice">Old price (DA, optional)</label>
-      <input id="product-oldprice" type="number" min="0" step="0.01" value={form.oldPrice} autoComplete="off"
-        onChange={e => setForm(prev => ({ ...prev, oldPrice: e.target.value }))} />
-
-      <label htmlFor="product-tag">Tag (optional)</label>
-      <input id="product-tag" value={form.tag} autoComplete="off"
-        onChange={e => setForm(prev => ({ ...prev, tag: e.target.value }))} />
-
-      <label htmlFor="product-description">Description</label>
-      <textarea id="product-description" rows={3} value={form.description}
-        onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} />
-
-      <label htmlFor="product-specs">Specs (one per line)</label>
-      <textarea id="product-specs" rows={4} value={form.specs} placeholder="Material: silver&#10;Length: 45 cm"
-        onChange={e => setForm(prev => ({ ...prev, specs: e.target.value }))} />
-
-      <label htmlFor="product-stock">Stock *</label>
-      <input id="product-stock" type="number" min="0" step="1" value={form.stock} autoComplete="off" required
-        onChange={e => setForm(prev => ({ ...prev, stock: e.target.value }))} />
-
-      <label htmlFor="product-active" style={{display:"flex",alignItems:"center",gap:8,marginTop:14}}>
-        <input id="product-active" type="checkbox" checked={form.active} style={{width:"auto"}}
-          onChange={e => setForm(prev => ({ ...prev, active: e.target.checked }))} />
-        Active (visible in the shop)
-      </label>
-
-      <label htmlFor="product-image">Product image (optional, uploaded to Cloudinary)</label>
-      <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp"
-        onChange={e => setFile(e.target.files?.[0] ?? null)} />
-      {form.imageUrls.length > 0 && <p className="muted">{form.imageUrls.length} existing image(s) kept.</p>}
-
-      <div style={{marginTop:18}}>
-        <button className="btn" type="submit" disabled={busy}>{editingSlug ? "Save changes" : "Add product"}</button>
-        {editingSlug && <button className="btn ghost" type="button" disabled={busy} onClick={resetForm}>Cancel</button>}
-      </div>
-    </form>
-
-    <h2 className="serif" style={{fontSize:28}}>Catalog ({products.length})</h2>
-    {!products.length ? <p className="muted">No products yet.</p> : products.map(p => (
-      <div className="panel" key={p.id}>
-        <div className="row"><span><strong>{p.name}</strong></span><span>{formatPrice(p.price)}</span></div>
-        <div className="row"><span>Stock: {p.stock} · {p.category}</span><span>{p.active ? "Active" : "Hidden"}</span></div>
-        <p className="muted">Slug: {p.slug}</p>
-        <div style={{marginTop:10}}>
-          <button className="btn ghost" type="button" disabled={busy} onClick={() => startEdit(p)}>Edit</button>
-          <button className="btn red" type="button" disabled={busy} onClick={() => void handleDelete(p)}>Delete</button>
+  return (
+    <>
+      {error && (
+        <div className="admin-alert error" role="alert">
+          <span>{error}</span>
+          {loadFailed && <button className="btn ghost" type="button" onClick={() => void load()}>Try again</button>}
         </div>
+      )}
+      {notice && <div className="admin-alert notice" role="status">{notice}</div>}
+
+      <div className="admin-product-layout">
+        <form className="admin-editor" onSubmit={handleSubmit}>
+          <div className="admin-editor-head">
+            <span className="script">catalog / edit</span>
+            <h2 className="serif">{editingSlug ? "Edit product" : "New product"}</h2>
+            <p className="muted">Fields marked * are required.</p>
+          </div>
+
+          <fieldset className="admin-fieldset">
+            <legend>Basics</legend>
+            <label htmlFor="product-name">Name *</label>
+            <input id="product-name" value={form.name} autoComplete="off" required
+              onChange={e => { const name = e.target.value; setForm(prev => ({ ...prev, name, slug: slugEdited ? prev.slug : slugify(name) })); }} />
+
+            <label htmlFor="product-slug">Slug (generated from name, editable)</label>
+            <input id="product-slug" value={form.slug} autoComplete="off" required
+              onChange={e => { setSlugEdited(true); setForm(prev => ({ ...prev, slug: e.target.value })); }} />
+
+            <label htmlFor="product-category">Category</label>
+            <select id="product-category" value={form.category}
+              onChange={e => setForm(prev => ({ ...prev, category: e.target.value as Category }))}>
+              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </fieldset>
+
+          <fieldset className="admin-fieldset">
+            <legend>Pricing &amp; stock</legend>
+            <div className="admin-field-grid">
+              <div>
+                <label htmlFor="product-price">Price (DA) *</label>
+                <input id="product-price" type="number" min="0" step="0.01" value={form.price} autoComplete="off" required
+                  onChange={e => setForm(prev => ({ ...prev, price: e.target.value }))} />
+              </div>
+              <div>
+                <label htmlFor="product-oldprice">Old price (DA)</label>
+                <input id="product-oldprice" type="number" min="0" step="0.01" value={form.oldPrice} autoComplete="off"
+                  onChange={e => setForm(prev => ({ ...prev, oldPrice: e.target.value }))} />
+              </div>
+            </div>
+            <label htmlFor="product-stock">Stock *</label>
+            <input id="product-stock" type="number" min="0" step="1" value={form.stock} autoComplete="off" required
+              onChange={e => setForm(prev => ({ ...prev, stock: e.target.value }))} />
+            <label htmlFor="product-tag">Tag (optional)</label>
+            <input id="product-tag" value={form.tag} autoComplete="off"
+              onChange={e => setForm(prev => ({ ...prev, tag: e.target.value }))} />
+          </fieldset>
+
+          <fieldset className="admin-fieldset">
+            <legend>Details</legend>
+            <label htmlFor="product-description">Description</label>
+            <textarea id="product-description" rows={3} value={form.description}
+              onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))} />
+
+            <label htmlFor="product-specs">Specs (one per line)</label>
+            <textarea id="product-specs" rows={4} value={form.specs} placeholder="Material: silver&#10;Length: 45 cm"
+              onChange={e => setForm(prev => ({ ...prev, specs: e.target.value }))} />
+          </fieldset>
+
+          <fieldset className="admin-fieldset">
+            <legend>Visibility &amp; image</legend>
+            <label htmlFor="product-active" className="admin-checkbox">
+              <input id="product-active" type="checkbox" checked={form.active}
+                onChange={e => setForm(prev => ({ ...prev, active: e.target.checked }))} />
+              Active — visible in the shop
+            </label>
+            <label htmlFor="product-image">Product image (optional, uploaded to Cloudinary)</label>
+            <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp"
+              onChange={e => setFile(e.target.files?.[0] ?? null)} />
+            {form.imageUrls.length > 0 && <p className="muted admin-field-note">{form.imageUrls.length} existing image(s) kept.</p>}
+          </fieldset>
+
+          <div className="admin-editor-actions">
+            <button className="btn red" type="submit" disabled={busy}>{editingSlug ? "Save changes" : "Add product"}</button>
+            {editingSlug && <button className="btn ghost" type="button" disabled={busy} onClick={resetForm}>Cancel</button>}
+          </div>
+        </form>
+
+        <section className="admin-catalog" aria-labelledby="catalog-heading">
+          <div className="admin-catalog-head">
+            <div>
+              <span className="script">your collection</span>
+              <h2 className="serif" id="catalog-heading">Catalog ({products.length})</h2>
+            </div>
+            <label className="admin-search admin-catalog-search">
+              <span aria-hidden="true">⌕</span>
+              <span className="sr-only">Search products by name, slug or category</span>
+              <input type="search" value={catalogQuery} placeholder="Search catalog"
+                onChange={e => setCatalogQuery(e.target.value)} />
+            </label>
+          </div>
+
+          {loadingProducts ? (
+            <div className="admin-state"><p className="muted">Loading products…</p></div>
+          ) : products.length === 0 ? (
+            <div className="admin-state">
+              <p className="serif" style={{ fontSize: 26 }}>No products yet</p>
+              <p className="muted">Add your first product with the form alongside.</p>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="admin-state">
+              <p className="serif" style={{ fontSize: 26 }}>No matching products</p>
+              <p className="muted">Try a different name, slug or category.</p>
+              <button className="btn ghost" type="button" onClick={() => setCatalogQuery("")}>Clear search</button>
+            </div>
+          ) : (
+            <div className="admin-product-list">
+              {visible.map(p => {
+                const stockClass = p.stock <= 0 ? "out" : p.stock < 5 ? "low" : "in";
+                return (
+                  <article className="admin-product" key={p.id}>
+                    <img className="admin-product-thumb" src={productImageUrl(p)} alt="" loading="lazy" />
+                    <div className="admin-product-info">
+                      <h3 className="serif">{p.name}</h3>
+                      <p className="admin-product-slug mono">{p.slug}</p>
+                      <p className="admin-product-price">{formatPrice(p.price)}</p>
+                      <div className="admin-product-meta">
+                        <span className={"stock-badge stock-" + stockClass}>
+                          {stockClass === "out" ? "Out of stock" : stockClass === "low" ? "Low stock" : "In stock"}
+                        </span>
+                        <span>{p.category}</span>
+                        <span className={"admin-active" + (p.active ? "" : " hidden")}>{p.active ? "Active" : "Hidden"}</span>
+                      </div>
+                    </div>
+                    <div className="admin-product-actions">
+                      <button className="btn ghost admin-btn-sm" type="button" disabled={busy} onClick={() => startEdit(p)}>Edit</button>
+                      <button className="btn red admin-btn-sm" type="button" disabled={busy} onClick={() => void handleDelete(p)}>Delete</button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
-    ))}
-  </main>;
+    </>
+  );
+}
+
+export default function AdminProducts() {
+  return (
+    <AdminShell title="Products" description="Create, edit and organise the catalog. Changes are saved to Firestore.">
+      <ProductManager />
+    </AdminShell>
+  );
 }

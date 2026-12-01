@@ -1,10 +1,33 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { signCloudinaryUpload } from "@/lib/cloudinary";
+import {
+  PRODUCT_UPLOAD_FOLDER,
+  SIGNATURE_TTL_SECONDS,
+  productPublicId,
+  signCloudinaryUpload,
+} from "@/lib/cloudinary";
 import { bearerToken, checkFirebaseAdmin } from "@/lib/firebase-admin-check";
 
-const FOLDER = "deavastore/products";
+/**
+ * Minimal in-memory per-uid rate limiter: at most MAX_SIGNATURES calls per
+ * WINDOW_MS. This is best-effort (per instance, resets on restart); the admin
+ * check and the short-lived signature are the real controls.
+ */
+const MAX_SIGNATURES = 10;
+const WINDOW_MS = 60_000;
+const hits = new Map<string, { count: number; resetAt: number }>();
 
-/** Issue a short-lived signature for a signed, admin-authorised image upload. */
+function rateLimited(uid: string, now: number): boolean {
+  const entry = hits.get(uid);
+  if (!entry || now >= entry.resetAt) {
+    hits.set(uid, { count: 1, resetAt: now + WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_SIGNATURES;
+}
+
+/** Issue a short-lived signature for a single, admin-authorised image upload. */
 export async function POST(request: Request) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
@@ -36,12 +59,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not verify admin access. Please try again." }, { status: 502 });
   }
 
-  const timestamp = Math.floor(Date.now() / 1000);
-  const signature = signCloudinaryUpload({ timestamp, folder: FOLDER }, apiSecret);
+  // Never keep the raw ID token in memory: use a one-way digest as the key.
+  const rateKey = createHash("sha256").update(idToken).digest("hex");
+  const now = Date.now();
+  if (rateLimited(rateKey, now)) {
+    return NextResponse.json(
+      { error: "Too many upload signatures. Please try again shortly." },
+      { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60" } },
+    );
+  }
+
+  const timestamp = Math.floor(now / 1000);
+  const publicId = productPublicId(now);
+  const params = { timestamp, folder: PRODUCT_UPLOAD_FOLDER, public_id: publicId };
+  const signature = signCloudinaryUpload(params, apiSecret);
 
   // Never return the API secret. Do not cache a signed response.
   return NextResponse.json(
-    { cloudName, apiKey, timestamp, signature, folder: FOLDER },
+    {
+      cloudName,
+      apiKey,
+      timestamp,
+      signature,
+      folder: PRODUCT_UPLOAD_FOLDER,
+      publicId,
+      expiresIn: SIGNATURE_TTL_SECONDS,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

@@ -11,7 +11,7 @@ export default function ProductGrid({ category, search = "" }: { category?: stri
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { t } = useLanguage();
+  const { t, tp } = useLanguage();
 
   const load = useCallback(() => {
     setLoading(true);
@@ -25,10 +25,12 @@ export default function ProductGrid({ category, search = "" }: { category?: stri
   useEffect(() => { load(); }, [load, attempt]);
 
   const q = search.trim().toLowerCase();
-  const visible = products.filter(p =>
-    (!category || category === "All" || p.category === category) &&
-    (!q || (p.name + p.category + p.description).toLowerCase().includes(q))
-  );
+  const visible = products.filter(p => {
+    if (category && category !== "All" && p.category !== category) return false;
+    if (!q) return true;
+    const localized = tp(p);
+    return (localized.name + p.category + localized.description + p.slug).toLowerCase().includes(q);
+  });
   if (loading) return <CatalogLoading />;
   if (error) return <CatalogError retry={() => setAttempt(n => n + 1)} />;
   if (!visible.length) return <CatalogEmpty message={t("cart.emptySearch")} />;

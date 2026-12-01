@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 
 type Props = {
   id: string;
@@ -11,14 +12,15 @@ type Props = {
 
 export default function PasswordField({ id, value, onChange, autoComplete, minLength }: Props) {
   const [show, setShow] = useState(false);
+  const { t } = useLanguage();
   return (
     <div className="password-field">
-      <label htmlFor={id}>Password</label>
+      <label htmlFor={id}>{t("password.label")}</label>
       <div className="password-wrap">
         <input id={id} type={show ? "text" : "password"} autoComplete={autoComplete}
           required minLength={minLength} value={value} onChange={e => onChange(e.target.value)} />
-        <button type="button" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
-          onClick={() => setShow(v => !v)}>{show ? "Hide" : "Show"}</button>
+        <button type="button" aria-label={show ? t("password.hideLabel") : t("password.showLabel")} aria-pressed={show}
+          onClick={() => setShow(v => !v)}>{show ? t("password.hide") : t("password.show")}</button>
       </div>
     </div>
   );

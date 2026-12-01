@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import StatusPill from "@/components/StatusPill";
+import { useLanguage } from "@/context/LanguageContext";
 import { getAllOrders } from "@/lib/orders";
 import { formatPrice, getAllProducts } from "@/lib/products";
 import { stockLevel } from "@/lib/stock";
@@ -15,12 +16,9 @@ function formatDate(value: number): string {
   return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function message(err: unknown): string {
-  return err instanceof Error ? err.message : "Please try again.";
-}
-
 function Dashboard() {
   const allowed = useAdminAccess();
+  const { t } = useLanguage();
   const [data, setData] = useState<{ orders: Order[]; products: Product[] } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -31,20 +29,22 @@ function Dashboard() {
     setError("");
     Promise.all([getAllOrders(), getAllProducts()])
       .then(([orders, products]) => { if (!cancelled) setData({ orders, products }); })
-      .catch(err => { if (!cancelled) setError("Could not load dashboard data: " + message(err)); });
+      .catch(err => {
+        if (!cancelled) setError(t("admin.couldNotLoadDashboard", { error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") }));
+      });
     return () => { cancelled = true; };
-  }, [allowed, attempt]);
+  }, [allowed, attempt, t]);
 
   if (error) {
     return (
       <div className="admin-state">
-        <h2 className="serif" style={{ fontSize: 28 }}>Dashboard unavailable</h2>
+        <h2 className="serif" style={{ fontSize: 28 }}>{t("admin.dashboardUnavailable")}</h2>
         <p className="muted" style={{ margin: "8px 0 18px" }}>{error}</p>
-        <button className="btn red" type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+        <button className="btn red" type="button" onClick={() => setAttempt(n => n + 1)}>{t("cart.retry")}</button>
       </div>
     );
   }
-  if (!data) return <div className="admin-state"><p className="muted">Loading dashboard…</p></div>;
+  if (!data) return <div className="admin-state"><p className="muted">{t("admin.loadingDashboard")}</p></div>;
 
   const orders = data.orders;
   const products = data.products;
@@ -57,15 +57,18 @@ function Dashboard() {
   const recent = [...orders].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
 
   const stats = [
-    { label: "Total orders", value: String(orders.length), note: "All time" },
-    { label: "Pending orders", value: String(pending), note: "Awaiting a status update" },
-    { label: "Total revenue", value: formatPrice(revenue), note: "Excludes cancelled orders" },
-    { label: "Products", value: String(products.length), note: lowStock + " low stock · " + outOfStock + " out of stock" },
+    { label: t("admin.totalOrders"), value: String(orders.length), note: t("admin.allTime") },
+    { label: t("admin.pendingOrders"), value: String(pending), note: t("admin.awaitingStatus") },
+    { label: t("admin.totalRevenue"), value: formatPrice(revenue), note: t("admin.excludesCancelled") },
+    {
+      label: t("admin.productsCount"), value: String(products.length),
+      note: t("admin.lowStock", { count: lowStock }) + " · " + t("admin.outOfStock", { count: outOfStock }),
+    },
   ];
 
   return (
     <>
-      <section className="stat-grid" aria-label="Store at a glance">
+      <section className="stat-grid" aria-label={t("admin.glance")}>
         {stats.map(stat => (
           <article className="stat-card" key={stat.label}>
             <p className="stat-label">{stat.label}</p>
@@ -77,19 +80,19 @@ function Dashboard() {
 
       <section className="admin-section" aria-labelledby="quick-actions-heading">
         <div className="admin-section-head">
-          <h2 className="serif" id="quick-actions-heading">Quick actions</h2>
+          <h2 className="serif" id="quick-actions-heading">{t("admin.quickActions")}</h2>
         </div>
         <div className="admin-quick-grid">
           <Link href="/admin/orders" className="admin-quick">
             <span className="script">01</span>
-            <strong className="serif">Review orders</strong>
-            <span className="muted">Update statuses and check delivery details.</span>
+            <strong className="serif">{t("admin.reviewOrders")}</strong>
+            <span className="muted">{t("admin.reviewOrdersHint")}</span>
             <span className="admin-quick-arrow" aria-hidden="true">→</span>
           </Link>
           <Link href="/admin/products" className="admin-quick">
             <span className="script">02</span>
-            <strong className="serif">Manage products</strong>
-            <span className="muted">Add, edit and restock the catalog.</span>
+            <strong className="serif">{t("admin.manageProducts")}</strong>
+            <span className="muted">{t("admin.manageProductsHint")}</span>
             <span className="admin-quick-arrow" aria-hidden="true">→</span>
           </Link>
         </div>
@@ -97,27 +100,27 @@ function Dashboard() {
 
       <section className="admin-section" aria-labelledby="recent-orders-heading">
         <div className="admin-section-head">
-          <h2 className="serif" id="recent-orders-heading">Recent orders</h2>
-          <Link href="/admin/orders" className="admin-text-link">View all →</Link>
+          <h2 className="serif" id="recent-orders-heading">{t("admin.recentOrders")}</h2>
+          <Link href="/admin/orders" className="admin-text-link">{t("admin.viewAll")}</Link>
         </div>
         {recent.length === 0 ? (
           <div className="admin-state">
-            <p className="serif" style={{ fontSize: 26 }}>No orders yet</p>
-            <p className="muted">When a customer places an order it will appear here.</p>
+            <p className="serif" style={{ fontSize: 26 }}>{t("admin.noOrdersYet")}</p>
+            <p className="muted">{t("admin.noOrdersHint")}</p>
           </div>
         ) : (
-          <div className="admin-list admin-recent" role="table" aria-label="Five most recent orders">
+          <div className="admin-list admin-recent" role="table" aria-label={t("admin.fiveRecent")}>
             <div className="admin-recent-head" role="row">
-              <span role="columnheader">Order</span>
-              <span role="columnheader">Customer</span>
-              <span role="columnheader">Date</span>
-              <span role="columnheader">Status</span>
-              <span role="columnheader">Total</span>
+              <span role="columnheader">{t("admin.order")}</span>
+              <span role="columnheader">{t("admin.customer")}</span>
+              <span role="columnheader">{t("admin.date")}</span>
+              <span role="columnheader">{t("admin.status")}</span>
+              <span role="columnheader">{t("admin.total")}</span>
             </div>
             {recent.map(o => (
               <div className="admin-recent-row" role="row" key={o.id}>
                 <span role="cell" className="mono">#{shortId(o.id)}</span>
-                <span role="cell">{o.customer?.name || "Guest"}</span>
+                <span role="cell">{o.customer?.name || t("admin.guest")}</span>
                 <span role="cell" className="muted">{formatDate(o.createdAt)}</span>
                 <span role="cell"><StatusPill status={o.status} /></span>
                 <span role="cell">{formatPrice(o.total)}</span>
@@ -131,8 +134,9 @@ function Dashboard() {
 }
 
 export default function AdminHome() {
+  const { t } = useLanguage();
   return (
-    <AdminShell title="Overview" description="A quiet look at orders, revenue and the state of your catalog.">
+    <AdminShell title={t("admin.overview")} description={t("admin.overviewDescription")}>
       <Dashboard />
     </AdminShell>
   );

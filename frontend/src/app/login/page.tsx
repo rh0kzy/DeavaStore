@@ -14,11 +14,11 @@ export default function Login() {
   return (
     <main className="wrap"><form className="panel" onSubmit={async e => {
       e.preventDefault(); setError("");
-      try { await login(email, password); router.push("/admin"); } catch { setError("Invalid email or password."); }
+      try { await login(email, password); router.push("/admin"); } catch { setError(t("login.error")); }
     }}>
       <Image src="/images/deava-logo.png" alt="Deava" width={190} height={52} style={{ display: "block", width: "min(190px,60%)", height: "auto", margin: "0 auto 18px" }} />
-      <h1 className="serif center" style={{ fontSize: 38 }}>Admin log in</h1>
-      <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+      <h1 className="serif center" style={{ fontSize: 38 }}>{t("login.title")}</h1>
+      <label htmlFor="email">{t("login.email")}</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" />
       {error && <p className="error">{error}</p>}
       <button className="btn red" style={{ marginTop: 20 }} type="submit">{t("nav.login")}</button>

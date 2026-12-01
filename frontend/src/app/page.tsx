@@ -10,8 +10,8 @@ export default function Home() {
     <>
       <section className="hero" id="top"><div className="wrap">
         <div>
-          <h1 className="serif">Jewelry for<br />every <em>version</em><br />of you.</h1>
-          <p>Handmade and curated accessories: pocket watch pendants, garnet lockets, silver wings and studded belts. New pieces drop every week and sell out fast.</p>
+          <h1 className="serif">{t("home.tagline1")}<br />{t("home.tagline2")}<em>{t("home.taglineEm")}</em><br />{t("home.tagline3")}</h1>
+          <p>{t("home.intro")}</p>
           <div className="hero-actions">
             <a className="btn red" href="#shop">{t("home.shopDrop")}</a>
             <a className="btn ghost" href="#about">{t("home.ourStory")}</a>
@@ -25,14 +25,17 @@ export default function Home() {
           <span className="sparkle sparkle-b" aria-hidden="true" />
         </div>
       </div></section>
-      <div className="info"><span>Handmade &amp; curated</span><span>Cash on delivery</span><span>Order confirmed by phone</span><span>Exchanges within 48h</span></div>
+      <div className="info">
+        <span>{t("home.info.handmade")}</span><span>{t("home.info.cod")}</span>
+        <span>{t("home.info.phone")}</span><span>{t("home.info.exchange")}</span>
+      </div>
       <main className="wrap" id="shop">
-        <div className="toolbar"><h2 className="serif">{t("shop.title")}</h2><a href="/shop" className="muted">See all →</a></div>
+        <div className="toolbar"><h2 className="serif">{t("shop.title")}</h2><a href="/shop" className="muted">{t("home.seeAll")}</a></div>
         <FeaturedProducts />
       </main>
       <section className="about" id="about"><div className="wrap">
-        <h2 className="serif">Made for the ones who wear black on purpose</h2>
-        <p>Deava started as a small rack of necklaces and grew into a shop for goth, vintage and dark-romantic accessories. Every piece is picked or made by hand, photographed in natural light and shipped from Algeria.</p>
+        <h2 className="serif">{t("home.story.title")}</h2>
+        <p>{t("home.story.body")}</p>
       </div></section>
       <CustomerReviews />
     </>

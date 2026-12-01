@@ -1,11 +1,22 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { translate, type Lang, type TranslationKey } from "@/lib/i18n";
+import {
+  categoryLabel,
+  localizedProduct,
+  statusLabel,
+  translate,
+  type Lang,
+  type TranslationKey,
+} from "@/lib/i18n";
+import type { Category, OrderStatus } from "@/lib/types";
 
 type LanguageCtx = {
   lang: Lang;
   setLang: (lang: Lang) => void;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  tc: (category: Category | string) => string;
+  ts: (status: OrderStatus | string) => string;
+  tp: <T extends { name: string; description: string; specs: string[] }>(product: T) => T;
 };
 
 const Ctx = createContext<LanguageCtx | null>(null);
@@ -37,8 +48,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     (key: TranslationKey, vars?: Record<string, string | number>) => translate(lang, key, vars),
     [lang],
   );
+  const tc = useCallback((category: Category | string) => categoryLabel(lang, category), [lang]);
+  const ts = useCallback((status: OrderStatus | string) => statusLabel(lang, status), [lang]);
+  const tp = useCallback(<T extends { name: string; description: string; specs: string[] }>(product: T) => localizedProduct(product, lang), [lang]);
 
-  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ lang, setLang, t, tc, ts, tp }}>{children}</Ctx.Provider>;
 }
 
 export function useLanguage() {

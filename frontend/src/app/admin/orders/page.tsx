@@ -2,9 +2,11 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import StatusPill from "@/components/StatusPill";
+import { useLanguage } from "@/context/LanguageContext";
 import { getAllOrders, setOrderStatus } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import type { Order, OrderStatus } from "@/lib/types";
+import { statusLabel } from "@/lib/i18n";
 
 const STATUSES: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 const FILTERS = ["all", ...STATUSES] as const;
@@ -17,12 +19,9 @@ function formatDate(value: number): string {
   return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function message(err: unknown): string {
-  return err instanceof Error ? err.message : "Please try again.";
-}
-
 function OrdersDashboard() {
   const allowed = useAdminAccess();
+  const { t, lang } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -40,9 +39,11 @@ function OrdersDashboard() {
     setError("");
     getAllOrders()
       .then(list => { if (!cancelled) { setOrders(list); setLoading(false); } })
-      .catch(err => { if (!cancelled) { setError("Could not load orders: " + message(err)); setLoading(false); } });
+      .catch(err => {
+        if (!cancelled) { setError(t("admin.couldNotLoadOrders", { error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") })); setLoading(false); }
+      });
     return () => { cancelled = true; };
-  }, [allowed, attempt]);
+  }, [allowed, attempt, t]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -61,7 +62,7 @@ function OrdersDashboard() {
       await setOrderStatus(order.id, status);
       setOrders(prev => prev.map(o => o.id === order.id ? { ...o, status } : o));
     } catch (err) {
-      setUpdateError("Could not update order #" + shortId(order.id) + ": " + message(err));
+      setUpdateError(t("admin.couldNotUpdate", { id: shortId(order.id), error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") }));
     } finally {
       setBusyId(null);
     }
@@ -74,60 +75,60 @@ function OrdersDashboard() {
       {error && (
         <div className="admin-alert error" role="alert">
           <span>{error}</span>
-          <button className="btn ghost" type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+          <button className="btn ghost" type="button" onClick={() => setAttempt(n => n + 1)}>{t("cart.retry")}</button>
         </div>
       )}
       {updateError && <div className="admin-alert error" role="alert">{updateError}</div>}
 
       {loading ? (
-        <div className="admin-state"><p className="muted">Loading orders…</p></div>
+        <div className="admin-state"><p className="muted">{t("admin.loadingOrders")}</p></div>
       ) : (
         <>
           <div className="admin-toolbar">
-            <div className="admin-filters" role="group" aria-label="Filter orders by status">
-              <span className="admin-toolbar-label">Status</span>
+            <div className="admin-filters" role="group" aria-label={t("admin.filterStatus")}>
+              <span className="admin-toolbar-label">{t("admin.status")}</span>
               <div className="chips">
                 {FILTERS.map(f => (
                   <button className="chip" type="button" key={f}
                     aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                    {f === "all" ? "All" : f}
+                    {f === "all" ? t("admin.all") : statusLabel(lang, f)}
                   </button>
                 ))}
               </div>
             </div>
             <label className="admin-search">
               <span aria-hidden="true">⌕</span>
-              <span className="sr-only">Search orders by id or customer</span>
-              <input type="search" value={query} placeholder="Search id or customer"
+              <span className="sr-only">{t("admin.searchOrders")}</span>
+              <input type="search" value={query} placeholder={t("admin.searchOrdersPlaceholder")}
                 onChange={e => setQuery(e.target.value)} />
             </label>
           </div>
 
-          <p className="admin-count">Showing {visible.length} of {orders.length} orders</p>
+          <p className="admin-count">{t("admin.showing", { visible: visible.length, total: orders.length })}</p>
 
           {isEmpty ? (
             <div className="admin-state">
-              <p className="serif" style={{ fontSize: 26 }}>No orders yet</p>
-              <p className="muted">Orders placed in the shop will appear here for review.</p>
+              <p className="serif" style={{ fontSize: 26 }}>{t("admin.noOrdersYet")}</p>
+              <p className="muted">{t("admin.noOrdersHint2")}</p>
             </div>
           ) : visible.length === 0 ? (
             <div className="admin-state">
-              <p className="serif" style={{ fontSize: 26 }}>No matching orders</p>
-              <p className="muted">Try another status filter or search term.</p>
-              <button className="btn ghost" type="button" onClick={() => { setFilter("all"); setQuery(""); }}>Clear filters</button>
+              <p className="serif" style={{ fontSize: 26 }}>{t("admin.noMatchingOrders")}</p>
+              <p className="muted">{t("admin.noMatchingOrdersHint")}</p>
+              <button className="btn ghost" type="button" onClick={() => { setFilter("all"); setQuery(""); }}>{t("admin.clearFilters")}</button>
             </div>
           ) : (
             <div className="admin-list admin-table-scroll">
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Order</th>
-                    <th scope="col">Customer</th>
-                    <th scope="col">Items</th>
-                    <th scope="col">Total</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Action</th>
+                    <th scope="col">{t("admin.order")}</th>
+                    <th scope="col">{t("admin.customer")}</th>
+                    <th scope="col">{t("admin.items")}</th>
+                    <th scope="col">{t("admin.total")}</th>
+                    <th scope="col">{t("admin.status")}</th>
+                    <th scope="col">{t("admin.date")}</th>
+                    <th scope="col">{t("admin.action")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -137,7 +138,7 @@ function OrdersDashboard() {
                     return (
                       <Fragment key={o.id}>
                         <tr className={"admin-row" + (open ? " open" : "")} onClick={() => setExpanded(open ? null : o.id)}>
-                          <td data-label="Order">
+                          <td data-label={t("admin.order")}>
                             <button className="admin-order-toggle" type="button" aria-expanded={open}
                               aria-controls={"order-detail-" + o.id}
                               onClick={e => { e.stopPropagation(); setExpanded(open ? null : o.id); }}>
@@ -145,20 +146,20 @@ function OrdersDashboard() {
                               <span className="admin-order-chevron" aria-hidden="true">▾</span>
                             </button>
                           </td>
-                          <td data-label="Customer">
-                            <span className="admin-cell-main">{o.customer?.name || "Guest"}</span>
+                          <td data-label={t("admin.customer")}>
+                            <span className="admin-cell-main">{o.customer?.name || t("admin.guest")}</span>
                             <span className="admin-cell-sub mono">{o.customer?.phone || "—"}</span>
                           </td>
-                          <td data-label="Items">{itemCount} {itemCount === 1 ? "item" : "items"}</td>
-                          <td data-label="Total"><span className="admin-cell-main">{formatPrice(o.total)}</span></td>
-                          <td data-label="Status"><StatusPill status={o.status} /></td>
-                          <td data-label="Date" className="muted">{formatDate(o.createdAt)}</td>
-                          <td data-label="Action" onClick={e => e.stopPropagation()}>
-                            <label className="sr-only" htmlFor={"status-" + o.id}>Change status for order #{shortId(o.id)}</label>
+                          <td data-label={t("admin.items")}>{t(itemCount === 1 ? "admin.itemCount" : "admin.itemCountPlural", { count: itemCount })}</td>
+                          <td data-label={t("admin.total")}><span className="admin-cell-main">{formatPrice(o.total)}</span></td>
+                          <td data-label={t("admin.status")}><StatusPill status={o.status} /></td>
+                          <td data-label={t("admin.date")} className="muted">{formatDate(o.createdAt)}</td>
+                          <td data-label={t("admin.action")} onClick={e => e.stopPropagation()}>
+                            <label className="sr-only" htmlFor={"status-" + o.id}>{t("admin.status")} #{shortId(o.id)}</label>
                             <select id={"status-" + o.id} className="admin-status-select" value={o.status}
                               disabled={busyId === o.id}
                               onChange={e => void changeStatus(o, e.target.value as OrderStatus)}>
-                              {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                              {STATUSES.map(s => <option key={s} value={s}>{statusLabel(lang, s)}</option>)}
                             </select>
                           </td>
                         </tr>
@@ -167,15 +168,15 @@ function OrdersDashboard() {
                             <td colSpan={7}>
                               <div className="admin-detail-grid">
                                 <div>
-                                  <p className="admin-detail-label">Delivery address</p>
+                                  <p className="admin-detail-label">{t("admin.deliveryAddress")}</p>
                                   <p>{o.wilaya || "—"}, {o.address || "—"}</p>
                                   <p className="muted">
-                                    {o.deliveryMethod === "stopdesk" ? "Stopdesk pickup" : o.deliveryMethod === "domicile" ? "Home delivery" : "Delivery method —"}
+                                    {o.deliveryMethod === "stopdesk" ? t("checkout.stopdeskPickup") : o.deliveryMethod === "domicile" ? t("checkout.homeDelivery") : t("checkout.delivery") + " —"}
                                   </p>
-                                  <p className="muted">Order #{o.id}</p>
+                                  <p className="muted">{t("admin.order")} #{o.id}</p>
                                 </div>
                                 <div>
-                                  <p className="admin-detail-label">Items</p>
+                                  <p className="admin-detail-label">{t("admin.items")}</p>
                                   {o.items.map(i => (
                                     <div className="admin-detail-line" key={i.productId}>
                                       <span>{i.name} × {i.qty}</span>
@@ -183,13 +184,13 @@ function OrdersDashboard() {
                                     </div>
                                   ))}
                                   <div className="admin-detail-line">
-                                    <span>Subtotal</span><span>{formatPrice(o.subtotal)}</span>
+                                    <span>{t("admin.subtotal")}</span><span>{formatPrice(o.subtotal)}</span>
                                   </div>
                                   <div className="admin-detail-line">
-                                    <span>Delivery</span><span>{formatPrice(o.delivery)}</span>
+                                    <span>{t("admin.deliveryFee")}</span><span>{formatPrice(o.delivery)}</span>
                                   </div>
                                   <div className="admin-detail-line admin-detail-total">
-                                    <span>Total</span><span>{formatPrice(o.total)}</span>
+                                    <span>{t("admin.total")}</span><span>{formatPrice(o.total)}</span>
                                   </div>
                                 </div>
                               </div>
@@ -204,7 +205,7 @@ function OrdersDashboard() {
             </div>
           )}
           {!isEmpty && visible.length > 0 && (
-            <p className="admin-hint">Select an order number (or its row) to see the delivery address and item lines.</p>
+            <p className="admin-hint">{t("admin.orderHint")}</p>
           )}
         </>
       )}
@@ -213,8 +214,9 @@ function OrdersDashboard() {
 }
 
 export default function AdminOrders() {
+  const { t } = useLanguage();
   return (
-    <AdminShell title="Orders" description="Review incoming orders, delivery details and their current status.">
+    <AdminShell title={t("admin.ordersTitle")} description={t("admin.ordersDescription")}>
       <OrdersDashboard />
     </AdminShell>
   );

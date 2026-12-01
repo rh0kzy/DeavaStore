@@ -53,10 +53,24 @@ type CloudinarySignature = {
   timestamp: number;
   signature: string;
   folder: string;
+  publicId: string;
+  expiresIn: number;
 };
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /** Get a server-side signature, then upload the file straight to Cloudinary. */
 async function uploadToCloudinary(file: File, idToken: string): Promise<string> {
+  // The server only signs images it knows about; reject anything else here too
+  // so a bad file never reaches Cloudinary (and no signature is wasted).
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_TYPES)[number])) {
+    throw new Error("Only JPG, PNG and WebP images are allowed.");
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("Image is too large (maximum 8 MB).");
+  }
+
   const signResponse = await fetch("/api/cloudinary/sign", {
     method: "POST",
     headers: { Authorization: `Bearer ${idToken}` },
@@ -66,7 +80,7 @@ async function uploadToCloudinary(file: File, idToken: string): Promise<string> 
     throw new Error(body?.error ?? `Signing endpoint returned HTTP ${signResponse.status}.`);
   }
   const signed = await signResponse.json() as Partial<CloudinarySignature> & { error?: string };
-  if (!signed.cloudName || !signed.apiKey || !signed.timestamp || !signed.signature || !signed.folder) {
+  if (!signed.cloudName || !signed.apiKey || !signed.timestamp || !signed.signature || !signed.folder || !signed.publicId) {
     throw new Error(signed.error ?? "Invalid signature response from the server.");
   }
 
@@ -76,6 +90,7 @@ async function uploadToCloudinary(file: File, idToken: string): Promise<string> 
   body.append("timestamp", String(signed.timestamp));
   body.append("signature", signed.signature);
   body.append("folder", signed.folder);
+  body.append("public_id", signed.publicId);
 
   const uploadResponse = await fetch(
     `https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/image/upload`,

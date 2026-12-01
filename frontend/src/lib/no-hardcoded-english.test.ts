@@ -22,6 +22,7 @@ const SOURCE_FILES = [
   "components/PasswordField.tsx",
 ];
 
+// 'WhatsApp' is deliberately absent: it is a proper noun kept in every language.
 const KNOWN_ENGLISH = [
   "Handmade and curated",
   "Cash on delivery",
@@ -61,20 +62,46 @@ const KNOWN_ENGLISH = [
   "Algerian number",
   "Search products",
   "Filter by category",
-  "WhatsApp",
 ];
 
-function source(file: string): string {
-  return readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), "utf8");
+/** Strip line and block comments so commented-out text is not flagged. */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
+/**
+ * Extract only user-visible literal text: JSX text nodes and quoted string
+ * literals. Identifiers (`setPassword`, `PasswordField`) and URLs
+ * (`https://wa.me/...`) are intentionally excluded — they are not UI copy.
+ */
+function visibleLiterals(source: string): string[] {
+  const clean = stripComments(source);
+  const out: string[] = [];
+  // JSX text between tags (skip expressions inside braces).
+  for (const match of clean.matchAll(/>([^<>{}]*)</g)) {
+    const text = match[1].trim();
+    if (text) out.push(text.replace(/&amp;/g, "&").replace(/&apos;/g, "'"));
+  }
+  // Quoted string literals in props and expressions.
+  for (const match of clean.matchAll(/(["'`])((?:(?!\1).)*)\1/g)) {
+    const text = match[2].trim();
+    if (!text) continue;
+    if (/^https?:\/\//.test(text) || /^tel:/.test(text)) continue;
+    out.push(text);
+  }
+  return out;
 }
 
 describe("no hard-coded English UI strings in source", () => {
   it("none of the known English strings remain in the migrated components", () => {
     const offenders: string[] = [];
     for (const file of SOURCE_FILES) {
-      const text = source(file);
+      const literals = visibleLiterals(
+        readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), "utf8"),
+      );
       for (const phrase of KNOWN_ENGLISH) {
-        if (text.includes(phrase)) offenders.push(`${file}: "${phrase}"`);
+        const re = new RegExp(`(^|[^A-Za-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z]|$)`, "i");
+        if (literals.some(literal => re.test(literal))) offenders.push(`${file}: "${phrase}"`);
       }
     }
     expect(offenders).toEqual([]);

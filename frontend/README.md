@@ -26,4 +26,14 @@ Security rules live in `../backend/`. Deploy Firestore rules with the Firebase C
 
 ## Prices
 
-DA currency. Free delivery from 8,000 DA, otherwise 600 DA. Customers cannot cancel a pending order; only admins change statuses.
+Currency: DA. Current checkout computes delivery per wilaya (home vs stopdesk); the legacy flat 600 DA / 8,000 DA free-delivery wording in older notes is obsolete. Customers cannot cancel a pending order; only admins change statuses.
+
+## Not implemented yet
+
+The UI now has basic i18n (French/Arabic toggle); deeper localisation is still possible.
+
+## Mobile / PWA
+
+This is a responsive website, **not a native app**: there is no Expo/React Native or Capacitor project in the repository. The storefront adapts to phone screens via CSS breakpoints at 720px (and 1000px for the admin area).
+
+An installable Progressive Web App is provided: `public/manifest.webmanifest` (standalone display, 192/512 maskable icons in `public/icons/`), iOS metadata (`apple-mobile-web-app-capable`, `apple-touch-icon`, mask icon) and a minimal service worker (`public/sw.js`) that precaches the app shell (`/`, `/offline`, manifest, icons, logo) and serves `/offline` when a navigation fails while offline. Offline support is best-effort: the catalogue and order placement still require a live connection to Firebase/Cloudinary; the service worker never serves stale product or order data.

@@ -1,11 +1,14 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import PasswordField from "@/components/PasswordField";
 
 export default function Login() {
   const { login } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState("");
   return (
@@ -13,12 +16,12 @@ export default function Login() {
       e.preventDefault(); setError("");
       try { await login(email, password); router.push("/admin"); } catch { setError("Invalid email or password."); }
     }}>
-      <img src="/images/deava-logo.png" alt="Deava" style={{display:"block",width:"min(190px,60%)",margin:"0 auto 18px"}} />
-      <h1 className="serif center" style={{fontSize:38}}>Admin log in</h1>
+      <Image src="/images/deava-logo.png" alt="Deava" width={190} height={52} style={{ display: "block", width: "min(190px,60%)", height: "auto", margin: "0 auto 18px" }} />
+      <h1 className="serif center" style={{ fontSize: 38 }}>Admin log in</h1>
       <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <PasswordField id="password" value={password} onChange={setPassword} autoComplete="current-password" />
       {error && <p className="error">{error}</p>}
-      <button className="btn red" style={{marginTop:20}} type="submit">Log in</button>
+      <button className="btn red" style={{ marginTop: 20 }} type="submit">{t("nav.login")}</button>
     </form></main>
   );
 }

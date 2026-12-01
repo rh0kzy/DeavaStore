@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
@@ -67,7 +68,7 @@ export default function AdminShell({ title, description, children }: AdminShellP
     <div className="admin-shell">
       <aside className="admin-sidebar" aria-label="Admin sidebar">
         <Link href="/admin" className="admin-brand" aria-label="Deava admin home">
-          <img src="/images/deava-logo.png" alt="Deava" />
+          <Image src="/images/deava-logo.png" alt="Deava" width={168} height={45} />
           <span className="script">studio · admin</span>
         </Link>
 

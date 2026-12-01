@@ -1,25 +1,36 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getProducts } from "@/lib/products";
+import { useLanguage } from "@/context/LanguageContext";
 import type { Product } from "@/lib/types";
 import ProductCard from "./ProductCard";
+import { CatalogEmpty, CatalogError, CatalogLoading, CatalogShell } from "./CatalogStates";
 
 export default function ProductGrid({ category, search = "" }: { category?: string; search?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { t } = useLanguage();
 
-  useEffect(() => {
-    getProducts().then(setProducts).catch(() => setError("Catalogue unavailable. Try again later.")).finally(() => setLoading(false));
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(false);
+    getProducts()
+      .then(setProducts)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { load(); }, [load, attempt]);
 
   const q = search.trim().toLowerCase();
   const visible = products.filter(p =>
     (!category || category === "All" || p.category === category) &&
     (!q || (p.name + p.category + p.description).toLowerCase().includes(q))
   );
-  if (loading) return <p className="muted">Loading products…</p>;
-  if (error) return <p className="error">{error}</p>;
-  if (!visible.length) return <p className="muted center">Nothing matches that search.</p>;
-  return <div className="grid">{visible.map(p => <ProductCard key={p.id} product={p} />)}</div>;
+  if (loading) return <CatalogLoading />;
+  if (error) return <CatalogError retry={() => setAttempt(n => n + 1)} />;
+  if (!visible.length) return <CatalogEmpty message={t("cart.emptySearch")} />;
+  return <CatalogShell>{visible.map(p => <ProductCard key={p.id} product={p} />)}</CatalogShell>;
 }

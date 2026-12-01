@@ -49,7 +49,9 @@ function Dashboard() {
   const orders = data.orders;
   const products = data.products;
   const pending = orders.filter(o => o.status === "pending").length;
-  const revenue = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const revenue = orders
+    .filter(o => o.status !== "cancelled")
+    .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
   const lowStock = products.filter(p => stockLevel(p.stock) === "low").length;
   const outOfStock = products.filter(p => stockLevel(p.stock) === "out").length;
   const recent = [...orders].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
@@ -57,7 +59,7 @@ function Dashboard() {
   const stats = [
     { label: "Total orders", value: String(orders.length), note: "All time" },
     { label: "Pending orders", value: String(pending), note: "Awaiting a status update" },
-    { label: "Total revenue", value: formatPrice(revenue), note: "Sum of order totals" },
+    { label: "Total revenue", value: formatPrice(revenue), note: "Excludes cancelled orders" },
     { label: "Products", value: String(products.length), note: lowStock + " low stock · " + outOfStock + " out of stock" },
   ];
 

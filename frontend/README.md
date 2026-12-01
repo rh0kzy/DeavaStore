@@ -20,7 +20,7 @@ Next.js (App Router, React 19, TypeScript) storefront connected to Firebase, wit
 
 The GitHub Actions workflow in `../.github/workflows/ci.yml` runs typecheck, tests and build on pushes to `main` and on pull requests.
 
-Note: `src/app/hero-emblem.test.ts` reads an image with `python3`/numpy and an absolute path (`/home/aymen/...`), so it fails in CI until it is made portable.
+Tests use portable paths and run in CI without Python/numpy.
 
 ## Firebase
 
@@ -44,4 +44,10 @@ Currency: DA. Current checkout computes delivery per wilaya (home vs stopdesk); 
 
 ## Not implemented yet
 
-The UI is English-only (no i18n for French/Arabic) and there is no PWA (manifest, service worker, offline support). These are tracked as possible additions in the project audit note, not shipped features.
+The UI now has basic i18n (French/English toggle); deeper localisation (Arabic) is still possible.
+
+## Mobile / PWA
+
+This is a responsive website, **not a native app**: there is no Expo/React Native or Capacitor project in the repository. The storefront adapts to phone screens via CSS breakpoints at 720px (and 1000px for the admin area).
+
+An installable Progressive Web App is provided: `public/manifest.webmanifest` (standalone display, 192/512 maskable icons in `public/icons/`), iOS metadata (`apple-mobile-web-app-capable`, `apple-touch-icon`, mask icon) and a minimal service worker (`public/sw.js`) that precaches the app shell (`/`, `/offline`, manifest, icons, logo) and serves `/offline` when a navigation fails while offline. Offline support is best-effort: the catalogue and order placement still require a live connection to Firebase/Cloudinary; the service worker never serves stale product or order data.

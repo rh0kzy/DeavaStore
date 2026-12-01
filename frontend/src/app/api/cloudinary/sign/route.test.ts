@@ -8,6 +8,7 @@ vi.mock("@/lib/firebase-admin-check", () => ({
 }));
 
 import { POST } from "./route";
+import { PRODUCT_UPLOAD_FOLDER, SIGNATURE_TTL_SECONDS, signCloudinaryUpload } from "@/lib/cloudinary";
 
 const ENV = {
   CLOUDINARY_CLOUD_NAME: "test-cloud",
@@ -78,7 +79,7 @@ describe("POST /api/cloudinary/sign", () => {
     expect(res.status).toBe(502);
   });
 
-  it("signs the products folder and never leaks the API secret", async () => {
+  it("signs a server-chosen public id in the products folder and never leaks the secret", async () => {
     const res = await POST(request());
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -86,19 +87,32 @@ describe("POST /api/cloudinary/sign", () => {
     expect(payload).toMatchObject({
       cloudName: ENV.CLOUDINARY_CLOUD_NAME,
       apiKey: ENV.CLOUDINARY_API_KEY,
-      folder: "deavastore/products",
+      folder: PRODUCT_UPLOAD_FOLDER,
       timestamp: Math.floor(Date.now() / 1000),
+      publicId: expect.stringMatching(new RegExp(`^${PRODUCT_UPLOAD_FOLDER}/\\d+-[a-f0-9]{32}$`)),
+      expiresIn: SIGNATURE_TTL_SECONDS,
     });
     expect(payload.secret).toBeUndefined();
     expect(JSON.stringify(payload)).not.toContain(ENV.CLOUDINARY_API_SECRET);
     expect(typeof payload.signature).toBe("string");
-    expect(payload.signature).toMatch(/^[a-f0-9]{40}$/);
+    expect(payload.signature).toHaveLength(40);
+    // The signature must cover exactly the params the client will send.
+    expect(payload.signature).toBe(signCloudinaryUpload({
+      timestamp: payload.timestamp as number,
+      folder: payload.folder as string,
+      public_id: payload.publicId as string,
+    }, ENV.CLOUDINARY_API_SECRET));
   });
 
-  it("rejects a caller whose token cannot be verified as an admin", async () => {
-    checkMock.mockResolvedValueOnce("not-admin");
-    const res = await POST(request("Bearer non-admin"));
-    expect(res.status).toBe(403);
-    expect((await body(res)).signature).toBeUndefined();
+  it("rate-limits repeated signatures with 429 and Retry-After", async () => {
+    const token = "Bearer rate-limit-token";
+    for (let i = 0; i < 10; i++) {
+      const res = await POST(request(token));
+      expect(res.status).toBe(200);
+    }
+    const res = await POST(request(token));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("60");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 });

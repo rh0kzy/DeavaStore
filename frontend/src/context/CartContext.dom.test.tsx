@@ -82,9 +82,10 @@ describe("CartProvider", () => {
   it("exposes an optional toast that clears after 2.5s when supported", () => {
     renderCart();
     act(() => api.add(product("p1")));
-    if ((api.toast as unknown as string | undefined) === undefined) return; // older provider without toast
-    expect(api.toast).toMatch(/Added/);
+    const toast = (api as unknown as { toast?: string }).toast;
+    if (toast === undefined) return; // older provider without toast
+    expect(toast).toMatch(/Added/);
     act(() => { vi.advanceTimersByTime(2500); });
-    expect(api.toast).toBe("");
+    expect((api as unknown as { toast?: string }).toast).toBe("");
   });
 });

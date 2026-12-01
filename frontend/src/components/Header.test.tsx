@@ -17,16 +17,19 @@ vi.mock("@/context/AuthContext", () => ({
 vi.mock("@/context/CartContext", () => ({
   useCart: () => ({ count: 2, items: [], add: vi.fn(), setQty: vi.fn(), remove: vi.fn(), clear: vi.fn(), subtotal: 0, toast: "" }),
 }));
+import { translate, type TranslationKey } from "@/lib/i18n";
+
 vi.mock("@/context/LanguageContext", () => ({
-  useLanguage: () => ({ lang: "en", setLang: vi.fn(), t: (key: string, vars?: Record<string, string | number>) => {
-    const dict: Record<string, string> = {
-      "nav.shop": "Shop", "nav.categories": "Categories", "nav.contact": "Contact",
-      "nav.orders": "Orders", "nav.logout": "Log out", "nav.login": "Log in",
-      "nav.cart": `Cart, ${vars?.count ?? 0} items`, "nav.menu": "Menu",
-      "nav.openMenu": "Open menu", "nav.closeMenu": "Close menu",
-    };
-    return dict[key] ?? key;
-  } }),
+  // Resolve through the real EN dictionary so the test stays in sync when
+  // Pixel adds new keys during the i18n migration.
+  useLanguage: () => ({
+    lang: "en",
+    setLang: vi.fn(),
+    t: (key: string, vars?: Record<string, string | number>) =>
+      translate("en", key as TranslationKey, vars),
+    tp: <T,>(p: T) => p,
+    tc: <T,>(c: T) => c,
+  }),
 }));
 vi.mock("./LanguageSwitcher", () => ({ default: () => <span>Language</span> }));
 vi.mock("./CartToast", () => ({ default: () => <span data-testid="cart-toast" /> }));

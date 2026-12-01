@@ -16,6 +16,12 @@ export interface Product {
   stock: number;
   active: boolean;
   createdAt?: number;
+  // Optional French variants. The English fields remain authoritative; the
+  // UI falls back to them when a French field is absent or empty.
+  nameFr?: string;
+  descriptionFr?: string;
+  specsFr?: string[];
+  tagFr?: string;
 }
 
 export interface UserProfile {

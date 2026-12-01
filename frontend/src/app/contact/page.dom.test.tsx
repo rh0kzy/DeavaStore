@@ -1,6 +1,19 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { translate, type TranslationKey } from "@/lib/i18n";
+
+vi.mock("@/context/LanguageContext", () => ({
+  useLanguage: () => ({
+    lang: "en",
+    setLang: vi.fn(),
+    t: (key: string, vars?: Record<string, string | number>) =>
+      translate("en", key as TranslationKey, vars),
+    tp: <T,>(p: T) => p,
+    tc: <T,>(c: T) => c,
+  }),
+}));
+
 import Contact from "./page";
 
 function links() {

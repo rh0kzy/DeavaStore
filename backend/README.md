@@ -15,6 +15,8 @@ billing, so the rules are the **only** server-side authority.
 - `tests/rules.test.mjs` — emulator tests of the guest-checkout rules (15 cases).
 - `storage.rules` — product images in `products/*`.
 - `seed.mjs` — idempotent one-off catalogue import (Admin SDK).
+- `translate-products.mjs` — idempotent migration that adds the French
+  product display fields to the 10 existing Firestore products (Admin SDK).
 
 ## Firestore contract
 
@@ -89,6 +91,29 @@ npm run emulators           # Firestore + Storage emulator
 npm run test:rules          # runs tests/rules.test.mjs inside emulators:exec
 cd ../frontend && npm test && npm run build
 ```
+
+## French product data
+
+The UI falls back to the English fields when a French variant is missing, so
+the store works before migration. To actually see French product names,
+descriptions, specs and tags, the Firestore products need `nameFr`,
+`descriptionFr`, `specsFr` and `tagFr`.
+
+`seed.mjs` writes those fields for newly created products. **It is idempotent:
+products that already exist are skipped**, so it cannot translate a live
+catalogue. Run the dedicated migration once, with the same credentials as the
+seed (service account file or `GOOGLE_APPLICATION_CREDENTIALS`):
+
+```sh
+cd backend
+GOOGLE_APPLICATION_CREDENTIALS=./serviceAccount.json \
+  FIREBASE_PROJECT_ID=<project> node translate-products.mjs
+```
+
+It only writes the four `*Fr` fields (plus `updatedAt`); prices, stock, names,
+categories and all other fields are never modified. It is safe to re-run. Like
+`config/delivery`, this is a **user-side blocking step**: without running it,
+French visitors keep seeing the English product data.
 
 ## Known limitations
 

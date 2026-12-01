@@ -18,6 +18,10 @@ function toProduct(id: string, data: Record<string, unknown>): Product {
     stock: Number(data.stock ?? 0),
     active: data.active !== false,
     createdAt: Number(data.createdAt ?? 0),
+    nameFr: data.nameFr ? String(data.nameFr) : undefined,
+    descriptionFr: data.descriptionFr ? String(data.descriptionFr) : undefined,
+    specsFr: Array.isArray(data.specsFr) ? data.specsFr.map(String) : undefined,
+    tagFr: data.tagFr ? String(data.tagFr) : undefined,
   };
 }
 
@@ -54,6 +58,11 @@ export function productDocument(input: Omit<Product, "id">, now: number = Date.n
   };
   if (input.oldPrice !== undefined) data.oldPrice = input.oldPrice;
   if (input.tag !== undefined && input.tag !== "") data.tag = input.tag;
+  // French variants are optional: only persist them when actually filled.
+  if (input.nameFr !== undefined && input.nameFr !== "") data.nameFr = input.nameFr;
+  if (input.descriptionFr !== undefined && input.descriptionFr !== "") data.descriptionFr = input.descriptionFr;
+  if (input.specsFr !== undefined && input.specsFr.length > 0) data.specsFr = input.specsFr;
+  if (input.tagFr !== undefined && input.tagFr !== "") data.tagFr = input.tagFr;
   return data;
 }
 

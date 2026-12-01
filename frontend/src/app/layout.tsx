@@ -39,9 +39,14 @@ export const metadata: Metadata = {
   },
   description: "Handmade and curated gothic jewelry, watches and accessories. Delivery across Algeria.",
   applicationName: "Deava",
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    languages: { en: "/", fr: "/?lang=fr" },
+  },
   openGraph: {
     type: "website",
+    // Static metadata cannot read localStorage on the server: EN is the
+    // crawlable default; FR UI text is applied client-side after hydration.
     locale: "en_US",
     url: siteUrl,
     siteName: "Deava",
@@ -82,6 +87,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${cormorant.variable} ${dmSans.variable} ${pinyon.variable}`}>
+      <head>
+        {/* Set the effective language before hydration to avoid a flash of the wrong lang. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var l=localStorage.getItem('deava-lang');if(l==='fr'||l==='en')document.documentElement.lang=l}catch(e){}" }} />
+      </head>
       <body>
         <AuthProvider>
           <PwaRegistrar />

@@ -15,7 +15,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [slug, setSlug] = useState("");
   const [failed, setFailed] = useState(false);
   const { add } = useCart();
-  const { t } = useLanguage();
+  const { t, tc, tp } = useLanguage();
   const router = useRouter();
 
   useEffect(() => {
@@ -53,20 +53,25 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   );
   if (!product) return <main className="wrap"><p className="muted">{t("product.loading")}</p></main>;
 
+  const p = tp(product);
+  const level = stockLevel(p.stock);
   return (
     <main className="wrap panel product-detail">
       <div className="product-photo-wrap">
-        <Image className="product-photo" src={productImageUrl(product)} alt={product.name} width={600} height={600} sizes="(max-width: 720px) 100vw, 50vw" priority />
+        <Image className="product-photo" src={productImageUrl(p)} alt={t("product.alt", { name: p.name })} width={600} height={600} sizes="(max-width: 720px) 100vw, 50vw" priority />
       </div>
       <div>
-        <h1 className="serif" style={{ fontSize: 44 }}>{product.name}</h1>
-        <div className="price" style={{ fontSize: 22 }}>{formatPrice(product.price)}</div>
-        <p className="muted" style={{ marginTop: 16 }}>{product.description}</p>
-        <ul className="muted" style={{ padding: 16 }}>{product.specs.map(s => <li key={s}>{s}</li>)}</ul>
-        <p className={"stock-line stock-" + stockLevel(product.stock)}>{stockLabel(product.stock)}{stockLevel(product.stock) === "low" ? " — only " + product.stock + " left" : ""}</p>
+        <h1 className="serif" style={{ fontSize: 44 }}>{p.name}</h1>
+        <p className="muted" style={{ fontSize: 13 }}>{tc(p.category)}</p>
+        <div className="price" style={{ fontSize: 22 }}>{formatPrice(p.price)}</div>
+        <p className="muted" style={{ marginTop: 16 }}>{p.description}</p>
+        <ul className="muted" style={{ padding: 16 }}>{p.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
+        <p className={"stock-line stock-" + level}>
+          {stockLabel(p.stock)}{level === "low" ? t("product.onlyLeft", { stock: p.stock }) : ""}
+        </p>
         <div className="product-actions">
-          <button className="btn ghost" disabled={product.stock <= 0} onClick={() => add(product)}>{t("product.add")}</button>
-          <button className="btn red" disabled={product.stock <= 0} onClick={() => { add(product); router.push("/checkout"); }}>{t("product.buyNow")}</button>
+          <button className="btn ghost" disabled={p.stock <= 0} onClick={() => add(p)}>{t("product.add")}</button>
+          <button className="btn red" disabled={p.stock <= 0} onClick={() => { add(p); router.push("/checkout"); }}>{t("product.buyNow")}</button>
         </div>
       </div>
     </main>

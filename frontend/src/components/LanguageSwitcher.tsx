@@ -1,6 +1,8 @@
 "use client";
 import { useLanguage } from "@/context/LanguageContext";
-import { LANGUAGES } from "@/lib/i18n";
+import { LANGUAGES, type TranslationKey } from "@/lib/i18n";
+
+const LABELS: Record<string, TranslationKey> = { en: "lang.en", fr: "lang.fr" };
 
 export default function LanguageSwitcher() {
   const { lang, setLang, t } = useLanguage();
@@ -12,7 +14,7 @@ export default function LanguageSwitcher() {
           type="button"
           className="lang-option"
           aria-pressed={lang === code}
-          aria-label={code === "en" ? "English" : "Français"}
+          aria-label={t(LABELS[code])}
           onClick={() => setLang(code)}
         >
           {label}

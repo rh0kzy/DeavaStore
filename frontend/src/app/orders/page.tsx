@@ -9,7 +9,7 @@ import type { Order } from "@/lib/types";
 
 export default function Orders() {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const { t, ts } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState(false);
   const [fetched, setFetched] = useState(false);
@@ -37,7 +37,7 @@ export default function Orders() {
         : !orders.length && !error ? <p className="muted" style={{ marginTop: 24 }}>{t("orders.empty")}</p>
         : orders.map(o => (
           <div className="panel" key={o.id}>
-            <div className="row"><span><strong>Order {o.id.slice(0, 8)}</strong></span><span>{o.status}</span></div>
+            <div className="row"><span><strong>{t("orders.order")} {o.id.slice(0, 8)}</strong></span><span>{ts(o.status)}</span></div>
             {o.items.map(i => <div className="row" key={i.productId}><span>{i.name} × {i.qty}</span><span>{formatPrice(i.price * i.qty)}</span></div>)}
             <div className="row"><strong>{t("checkout.total")}</strong><strong>{formatPrice(o.total)}</strong></div>
           </div>

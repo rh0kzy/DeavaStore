@@ -45,8 +45,8 @@ function formFromProduct(p: Product): FormState {
   };
 }
 
-function message(err: unknown): string {
-  return err instanceof Error ? err.message : "Something went wrong. Please try again.";
+function message(err: unknown, lang: Lang): string {
+  return err instanceof Error ? err.message : translate(lang, "admin.somethingWrong");
 }
 
 type CloudinarySignature = {
@@ -138,7 +138,7 @@ function ProductManager() {
       setError("");
       setLoadFailed(false);
     } catch (err) {
-      setError(t("admin.couldNotLoadProducts", { error: message(err) }));
+      setError(t("admin.couldNotLoadProducts", { error: message(err, lang) }));
       setLoadFailed(true);
     } finally {
       setLoadingProducts(false);
@@ -200,7 +200,7 @@ function ProductManager() {
           const url = await uploadToCloudinary(file, idToken, lang);
           imageUrls = [url, ...imageUrls.filter(u => u !== url)];
         } catch (err) {
-          throw new Error(t("admin.uploadFailed", { error: message(err) }));
+          throw new Error(t("admin.uploadFailed", { error: message(err, lang) }));
         }
       }
       const previous = editingSlug ? products.find(p => p.slug === editingSlug) : undefined;
@@ -221,7 +221,7 @@ function ProductManager() {
       setNotice(t("admin.saved", { name }));
       await load();
     } catch (err) {
-      setError(message(err));
+      setError(message(err, lang));
     } finally {
       setBusy(false);
     }
@@ -239,7 +239,7 @@ function ProductManager() {
       setNotice(t("admin.deleted", { name: p.name }));
       await load();
     } catch (err) {
-      setError(t("admin.couldNotDelete", { error: message(err) }));
+      setError(t("admin.couldNotDelete", { error: message(err, lang) }));
     } finally {
       setBusy(false);
     }

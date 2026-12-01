@@ -1,85 +1,101 @@
 # DeavaStore backend — Firebase rules
 
-This folder holds the Firebase configuration for the store. The Next.js app in
-../frontend talks to Firestore, Firebase Auth and Storage directly from the
-client, so all authorization lives in these rules — never trust UI checks.
+The Next.js app in `../frontend` talks to Firestore, Firebase Auth and Storage
+directly from the client, so all authorization lives in these rules — never
+trust UI checks. The store uses the Spark plan: no Cloud Functions and no
+billing, so the rules are the **only** server-side authority.
 
 ## Files
 
-- firebase.json — points the Firebase CLI at the two rule files below.
-- firestore.rules — authorization for products, users, admins, orders.
-- storage.rules — authorization for product images in products/*.
-- seed.mjs — one-off catalogue import using the Firebase Admin SDK (service
-  credentials are read from the environment, never committed).
+- `firebase.json` — points the Firebase CLI at the rules and composite indexes.
+- `firestore.rules` — authorization + server-side validation for products,
+  users, admins and orders (including guest checkout).
+- `firestore.indexes.json` — explicit composite-index declarations (currently
+  empty: the queries are single-field equality, covered by automatic indexes).
+- `tests/rules.test.mjs` — emulator tests of the guest-checkout rules (15 cases).
+- `storage.rules` — product images in `products/*`.
+- `seed.mjs` — idempotent one-off catalogue import (Admin SDK).
 
-## Rule intent
+## Firestore contract
 
-### Firestore
+| Collection | Read | Create | Update | Delete |
+| --- | --- | --- | --- | --- |
+| `products/{id}` | anyone | admins only | admins: any field; shoppers: stock decrease tied to a new order in the same transaction | admins only |
+| `users/{uid}` | owner or admin | owner or admin | owner or admin | owner or admin |
+| `admins/{uid}` | owner only | nobody | nobody | nobody |
+| `orders/{id}` | admins only | admins, or guests under the full validation below | admins only | nobody |
 
-| Collection | Read | Create / delete | Update |
-| --- | --- | --- | --- |
-| products/{id} | anyone (public catalogue) | admins only | admins: any fields; authenticated shoppers: stock only, strictly decreasing and resulting stock >= 0 |
-| users/{uid} | owner or admin | owner or admin | owner or admin |
-| admins/{uid} | owner only | nobody | nobody |
-| orders/{id} | owner (customerId == uid) or admin | authenticated user, customerId == request.auth.uid, status == 'pending' | admins only |
+### Guest checkout (atomic transaction)
 
-The shopper stock decrement exists solely to support the atomic order
-transaction in frontend/src/lib/orders.ts: one transaction reads each distinct
-product, validates the cart with the pure validateCartStock helper (quantities
-are summed per product id, so duplicate cart lines are counted once), writes the
-pending order, then reduces each product's stock once. A client cannot increase
-stock, make a no-op update, edit prices, or touch any other product field.
+`placeOrder()` in `frontend/src/lib/orders.ts` performs one transaction:
 
-Because only admins can update an order, a customer cannot cancel a pending
-order; the admin is the only actor that may move an order to cancelled (or
-any other status). Admin status is granted by the mere presence of admins/{uid},
-bootstrapped out of band in the Firebase console/MCP — the rules make that
-collection unwritable from clients.
+1. Re-reads each distinct product from Firestore (ignoring cart prices).
+2. Validates quantities against real stock and aggregates duplicate cart lines.
+3. Writes the order with `customerId: "guest"`, `status: "pending"`,
+   server-derived item names/prices, subtotal, delivery and total.
+4. Decrements each product's `stock` and writes `stockOrderId: <order id>`.
+
+The rules re-derive all of this server-side:
+
+- `customerId == 'guest'`, `status == 'pending'`, exact allowed field set.
+- `customer.name` non-empty, `customer.phone` matches `0[5-7][0-9]{8}`,
+  `address` non-empty, wilaya is served, `deliveryMethod` is `domicile` or
+  `stopdesk`, and the fee comes from the rules-side tariff map (mirrors
+  `frontend/src/lib/delivery.ts`).
+- Each item references an existing product; its `price` and `name` equal the
+  stored product, quantities are integers in 1..100, product ids unique.
+  Firestore rules have no `map`/`all`/`sum` list operators, so validation is
+  unrolled over fixed indexes 0..3: **an order holds at most 4 distinct
+  products** (enforced in `placeOrder()` too).
+- `subtotal == sum(stored price × qty)`, `delivery == tariff`,
+  `total == subtotal + delivery`.
+- Every ordered product's post-transaction stock (`getAfter`) equals old stock
+  minus the ordered quantity.
+- A product stock write by a shopper only passes if `stockOrderId` points to an
+  order created in **this** transaction (`createdAt == request.time`) whose
+  items include that product and whose quantity matches the decrease. An
+  arbitrary decrease with no such order is denied.
+
+Consequences: customers cannot read orders (they see a confirmation in the
+checkout UI instead), cannot cancel (status is admin-only), and a client cannot
+manufacture a discount, skip the delivery fee, or take free stock.
+
+Admin stock changes are unrestricted (`isAdmin()`); `stockOrderId` is cleared
+by an ordinary admin product write, which resets the whole document.
 
 ### Storage
 
-products/* is publicly readable (product photos are shown to anonymous
-visitors) and writable only by admins, where admin status is checked against the
-Firestore admins/{uid} document. All other paths are denied by default.
+`products/*` is publicly readable (photos are shown to anonymous visitors) and
+writable only by admins, checked against `admins/{uid}`. Everything else is
+denied by default. Cloudinary uploads are authorized separately by the
+`/api/cloudinary/sign` route, which verifies the caller's Firebase ID token
+and admin record before signing.
 
-## Deploying with the Firebase CLI
+## Deploy
 
-Prerequisites: a Firebase project (e.g. deavastore) with Firestore, Auth and
-Storage enabled, and the Firebase CLI (npm i -g firebase-tools or
-npx firebase-tools@latest).
-
-~~~sh
+```sh
 cd backend
+npm install                 # includes firebase-tools for the scripts below
 firebase login
-firebase use --add          # select the DeavaStore project; writes .firebaserc (do not commit secrets)
-firebase deploy --only firestore:rules,storage
-~~~
+firebase use --add          # select the DeavaStore project; .firebaserc is gitignored
+npm run deploy:rules        # firestore.rules + storage.rules
+npm run deploy:indexes      # firestore.indexes.json
+```
 
-Equivalent separate commands:
+Validate locally before deploying:
 
-~~~sh
-firebase deploy --only firestore:rules
-firebase deploy --only storage
-~~~
-
-Before deploying, lint/validate locally:
-
-~~~sh
-firebase emulators:start --only firestore,storage
-# in another terminal, run the frontend unit tests
-cd ../frontend && npx vitest run
-~~~
-
-Rules are OR-evaluated: at least one matching allow must pass, so the
-catch-all deny in storage.rules documents the default rather than overriding
-the product allow rules. Deploying rules is instantaneous; there is no need to
-redeploy the Next.js app on Vercel unless the frontend code changes.
+```sh
+npm run emulators           # Firestore + Storage emulator
+npm run test:rules          # runs tests/rules.test.mjs inside emulators:exec
+cd ../frontend && npm test && npm run build
+```
 
 ## Known limitations
 
-- Spark tier is in use: no Cloud Functions. Per-item stock checks are enforced
-  in a transaction and in the rules, but a fully authoritative anti-oversell
-  guard would need a function on the Blaze tier.
-- Stock updates by a shopper are not verified against the order contents by the
-  rules themselves (that would require reading the order inside the product
-  rule); the client transaction is the intended path.
+- Carrier prices live in `config/delivery` (seeded by `seed.mjs`, admin-only
+  writes) and are mirrored in `frontend/src/lib/delivery.ts` for display;
+  both must be updated together when tariffs change.
+- There is no payment gateway (cash on delivery only), no automated WhatsApp
+  notification, no order-number field and no status-change audit trail.
+- `getMyOrders(uid)` remains in the client API for compatibility but returns
+  nothing for guests: orders are admin-readable only by design.

@@ -1,7 +1,6 @@
 "use client";
 import { collection, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
-import { cartTotals } from "@/context/CartContext";
 import { deliveryFeeFor } from "./delivery";
 import type { CartItem, Order, OrderStatus, GuestCustomer } from "./types";
 
@@ -37,27 +36,74 @@ export function validateCartStock(items: CartItem[], stockById: Record<string, n
   return errors;
 }
 
+/** A Firestore Timestamp, a number or undefined — normalised to ms for sorting. */
+function orderTime(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (value && typeof value === "object" && "toMillis" in value &&
+      typeof (value as { toMillis: unknown }).toMillis === "function") {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  return 0;
+}
+
+/**
+ * Place a guest order atomically.
+ *
+ * Prices, names and totals are RE-READ from Firestore inside the transaction:
+ * the cart's prices are never trusted. The Firestore rules independently
+ * re-derive the same values and reject any mismatch (see backend/firestore.rules).
+ * The same transaction writes `stockOrderId` on every decremented product,
+ * which is what lets the rules tie the stock decrease to this new order.
+ */
 export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
+  // The Firestore rules validate at most 4 distinct product lines per order.
+  if (new Set(items.map(item => item.product.id)).size > 4) {
+    throw new Error("An order can contain at most 4 different products. Please split it into two orders.");
+  }
   const fee = deliveryFeeFor(customer.wilaya, customer.deliveryMethod);
   if (fee === null) throw new Error("Delivery is not available for " + customer.wilaya + ". Please choose another wilaya or delivery option.");
-  const { subtotal, delivery, total } = cartTotals(items, fee);
+
   const orderRef = doc(collection(db(), "orders"));
   await runTransaction(db(), async tx => {
     const productIds = [...new Set(items.map(item => item.product.id))];
-    const products = await Promise.all(productIds.map(id => tx.get(doc(db(), "products", id))));
-    const stockById: Record<string, number> = Object.create(null);
-    products.forEach((snap, i) => {
-      if (snap.exists()) stockById[productIds[i]] = Number(snap.data()?.stock ?? 0);
+    const productRefs = productIds.map(id => doc(db(), "products", id));
+    const snapshots = await Promise.all(productRefs.map(ref => tx.get(ref)));
+
+    const stored: Record<string, { name: string; price: number; stock: number }> = Object.create(null);
+    snapshots.forEach((snap, i) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        stored[productIds[i]] = {
+          name: String(data.name ?? ""),
+          price: Number(data.price ?? 0),
+          stock: Number(data.stock ?? 0),
+        };
+      }
     });
-    const errors = validateCartStock(items, stockById);
+
+    const qtyById = quantitiesByProduct(items);
+    const errors = validateCartStock(items, Object.fromEntries(
+      Object.entries(stored).map(([id, p]) => [id, p.stock]),
+    ));
     if (errors.length) throw new Error(errors.join(" "));
+
+    // Authoritative order lines: names/prices come from Firestore, quantities
+    // are aggregated so duplicate cart lines cannot double-count.
+    const orderItems = productIds.map(id => ({
+      productId: id,
+      name: stored[id].name,
+      price: stored[id].price,
+      qty: qtyById[id],
+    }));
+    const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const total = subtotal + fee;
 
     tx.set(orderRef, {
       customerId: "guest",
       customer: { name: customer.name, phone: customer.phone },
-      items: items.map(i => ({ productId: i.product.id, name: i.product.name, price: i.product.price, qty: i.qty })),
-      subtotal, delivery, total,
+      items: orderItems,
+      subtotal, delivery: fee, total,
       status: "pending",
       wilaya: customer.wilaya,
       address: customer.address,
@@ -65,22 +111,37 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Pr
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    const qtyById = quantitiesByProduct(items);
-    productIds.forEach(id => {
-      tx.update(doc(db(), "products", id), { stock: stockById[id] - qtyById[id] });
+
+    productIds.forEach((id, i) => {
+      tx.update(productRefs[i], {
+        stock: stored[id].stock - qtyById[id],
+        stockOrderId: orderRef.id,
+      });
     });
   });
   return orderRef.id;
 }
 
+/**
+ * Returns orders for a signed-in user's uid.
+ *
+ * NOTE: guest orders carry customerId: 'guest' and the deployed Firestore
+ * rules allow order reads to admins only, so this function is inoperative for
+ * guest customers (and intentionally kept for API compatibility). Guest
+ * confirmation is shown in the checkout UI; order history is an admin feature.
+ */
 export async function getMyOrders(uid: string): Promise<Order[]> {
   const snap = await getDocs(query(collection(db(), "orders"), where("customerId", "==", uid)));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)).sort((a, b) => b.createdAt - a.createdAt);
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() } as Order))
+    .sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt));
 }
 
 export async function getAllOrders(): Promise<Order[]> {
   const snap = await getDocs(collection(db(), "orders"));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)).sort((a, b) => b.createdAt - a.createdAt);
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() } as Order))
+    .sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt));
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {

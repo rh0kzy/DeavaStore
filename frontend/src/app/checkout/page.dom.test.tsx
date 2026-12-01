@@ -25,24 +25,20 @@ vi.mock("@/context/CartContext", () => ({
     remove: mocks.remove, add: mocks.add, count: 1, toast: "",
   }),
 }));
+import { translate, type TranslationKey } from "@/lib/i18n";
+
 vi.mock("@/context/LanguageContext", () => ({
-  useLanguage: () => ({ lang: "en", setLang: vi.fn(), t: (key: string, vars?: Record<string, string | number>) => {
-    const dict: Record<string, string> = {
-      "checkout.title": "Checkout", "checkout.name": "Full name", "checkout.phone": "Phone",
-      "checkout.phoneHelp": "Algerian number", "checkout.wilaya": "Wilaya", "checkout.delivery": "Delivery method",
-      "checkout.address": "Address", "checkout.stopdesk": "Address or preferred stopdesk",
-      "checkout.subtotal": "Subtotal", "checkout.deliveryFee": "Delivery", "checkout.total": "Total to pay",
-      "checkout.place": "Place order", "checkout.placing": "Placing order…",
-      "checkout.stockError": "Not enough stock for {name}: only {stock} left",
-      "checkout.empty": "Your cart is empty.", "checkout.continue": "Continue shopping",
-      "checkout.thanks": "Thank you",
-      "checkout.received": "Your order has been received. You'll receive a message or a call on WhatsApp to confirm it.",
-      "checkout.number": "Order number", "checkout.keep": "Keep browsing",
-    };
-    let value = dict[key] ?? key;
-    if (vars) for (const [k, v] of Object.entries(vars)) value = value.replace(`{${k}}`, String(v));
-    return value;
-  } }),
+  // Always resolve through the real EN dictionary so this test keeps passing
+  // when new checkout keys are added during the i18n migration.
+  useLanguage: () => ({
+    lang: "en",
+    setLang: vi.fn(),
+    t: (key: string, vars?: Record<string, string | number>) =>
+      translate("en", key as TranslationKey, vars),
+    // Newer pages translate product data through tp(); identity keeps the EN view.
+    tp: <T,>(p: T) => p,
+    tc: <T,>(c: T) => c,
+  }),
 }));
 
 let cartItems: CartItem[] = [];

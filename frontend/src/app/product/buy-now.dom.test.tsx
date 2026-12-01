@@ -15,12 +15,17 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/context/CartContext", () => ({
   useCart: () => ({ add: mocks.add, items: [], setQty: vi.fn(), remove: vi.fn(), clear: vi.fn(), subtotal: 0, count: 0, toast: "" }),
 }));
+import { translate, type TranslationKey } from "@/lib/i18n";
+
 vi.mock("@/context/LanguageContext", () => ({
-  useLanguage: () => ({ lang: "en", setLang: vi.fn(), t: (key: string) => ({
-    "product.add": "Add to cart", "product.buyNow": "Buy now", "product.loading": "Loading…",
-    "product.notFound": "Product not found", "product.notFoundText": "This piece is no longer available.",
-    "product.back": "Back to the collection", "product.error": "Could not load this product.",
-  }[key] ?? key) }),
+  useLanguage: () => ({
+    lang: "en",
+    setLang: vi.fn(),
+    t: (key: string, vars?: Record<string, string | number>) =>
+      translate("en", key as TranslationKey, vars),
+    tp: <T,>(p: T) => p,
+    tc: <T,>(c: T) => c,
+  }),
 }));
 vi.mock("@/lib/products", () => ({
   getProductBySlug: mocks.getProductBySlug,

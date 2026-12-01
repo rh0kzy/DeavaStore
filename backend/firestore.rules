@@ -13,38 +13,199 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
-    // Public catalogue. Only admins may create or delete products. An
-    // authenticated shopper may only reduce stock (never increase it), in the
-    // same transaction that creates their pending order.
+    // ---------------------------------------------------------------------
+    // Guest checkout contract (Spark tier: no Cloud Functions)
+    //
+    // The rules are the only server-side authority. A guest order is created
+    // by ONE client transaction that also decrements the stock of every
+    // purchased product. Prices, names, subtotal, delivery and total are
+    // re-derived from the authoritative Firestore product documents.
+    //
+    // Firestore rules have no list map/all/sum, so order lines are validated
+    // by fixed index (0..3). The client aggregates duplicate cart
+    // lines, so a product appears at most once in `items`.
+    //
+    // `stockOrderId` on a product points to the order created in the same
+    // transaction; getAfter() lets the rules verify the stock delta against
+    // that order. A standalone decrement has no such order and is denied.
+    // ---------------------------------------------------------------------
+
+    /** Delivery tariffs live in the admin-owned config/delivery document:
+     *  fees: { 'Alger': '400,250', ... } = 'domicile,stopdesk' DA.
+     *  'null' means the option is not served. One read keeps the rules within
+     *  the 1000-expression budget. Mirrors frontend/src/lib/delivery.ts. */
+    function deliveryConfig() {
+      return get(/databases/$(database)/documents/config/delivery).data.fees;
+    }
+
+    function feeFor(wilaya, method) {
+      let raw = wilaya in deliveryConfig() ? deliveryConfig()[wilaya] : 'null,null';
+      let fee = method == 'domicile' ? raw.split(',')[0] : raw.split(',')[1];
+      return fee == 'null' ? null : int(fee);
+    }
+
+    function productRef(id) {
+      return /databases/$(database)/documents/products/$(id);
+    }
+
+    function orderRef(id) {
+      return /databases/$(database)/documents/orders/$(id);
+    }
+
+    /** A single well-formed order line pointing at an existing product. */
+    function validItem(item) {
+      return item is map
+        && item.keys().hasOnly(['productId', 'name', 'price', 'qty'])
+        && item.keys().hasAll(['productId', 'name', 'price', 'qty'])
+        && item.productId is string
+        && item.name is string
+        && item.name.size() > 0
+        && item.name.size() <= 200
+        && item.price is int
+        && item.price >= 0
+        && item.qty is int
+        && item.qty >= 1
+        && item.qty <= 100
+        && exists(productRef(item.productId));
+    }
+
+    /** Line price and name must equal the stored product's values. */
+    function honestLine(item) {
+      return validItem(item)
+        && item.price == get(productRef(item.productId)).data.price
+        && item.name == get(productRef(item.productId)).data.name;
+    }
+
+    /** True when index i is beyond the list, or the line at i is honest. */
+    function honestItemAt(items, i) {
+      return i >= items.size() || honestLine(items[i]);
+    }
+
+    /** True when index i is beyond the list, or its product was decremented
+     *  by exactly the ordered quantity in this same transaction. */
+    function stockOkAt(items, i) {
+      return i >= items.size() || (
+        getAfter(productRef(items[i].productId)).data.stock
+          == get(productRef(items[i].productId)).data.stock - items[i].qty
+      );
+    }
+
+    /** Subtotal from stored prices, up to 4 lines. */
+    function subtotalOf(items) {
+      let a = items.size() > 0 ? get(productRef(items[0].productId)).data.price * items[0].qty : 0;
+      let b = items.size() > 1 ? get(productRef(items[1].productId)).data.price * items[1].qty : 0;
+      let c = items.size() > 2 ? get(productRef(items[2].productId)).data.price * items[2].qty : 0;
+      let d = items.size() > 3 ? get(productRef(items[3].productId)).data.price * items[3].qty : 0;
+      return a + b + c + d;
+    }
+
+    function validOrderShape() {
+      return request.resource.data.keys().hasOnly([
+          'customerId', 'customer', 'items', 'subtotal', 'delivery', 'total',
+          'status', 'wilaya', 'address', 'deliveryMethod', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'customerId', 'customer', 'items', 'subtotal', 'delivery', 'total',
+          'status', 'wilaya', 'address', 'deliveryMethod'
+        ])
+        && request.resource.data.customerId == 'guest'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.customer is map
+        && request.resource.data.customer.keys().hasOnly(['name', 'phone'])
+        && request.resource.data.customer.keys().hasAll(['name', 'phone'])
+        && request.resource.data.customer.name is string
+        && request.resource.data.customer.name.size() > 0
+        && request.resource.data.customer.name.size() <= 100
+        && request.resource.data.customer.phone is string
+        && request.resource.data.customer.phone.matches('0[5-7][0-9]{8}')
+        && request.resource.data.wilaya is string
+        && request.resource.data.wilaya in deliveryConfig()
+        && request.resource.data.deliveryMethod in ['domicile', 'stopdesk']
+        && feeFor(request.resource.data.wilaya, request.resource.data.deliveryMethod) != null
+        && request.resource.data.address is string
+        && request.resource.data.address.size() > 0
+        && request.resource.data.address.size() <= 300;
+    }
+
+    function validGuestOrder() {
+      let items = request.resource.data.items;
+      return validOrderShape()
+        && items is list
+        && items.size() > 0
+        && items.size() <= 4
+        && honestItemAt(items, 0) && honestItemAt(items, 1)
+        && honestItemAt(items, 2) && honestItemAt(items, 3)
+        // Every ordered product must be decremented to exactly its new stock
+        // in this same transaction.
+        && stockOkAt(items, 0) && stockOkAt(items, 1)
+        && stockOkAt(items, 2) && stockOkAt(items, 3)
+        && request.resource.data.subtotal == subtotalOf(items)
+        && request.resource.data.delivery
+          == feeFor(request.resource.data.wilaya, request.resource.data.deliveryMethod)
+        && request.resource.data.total
+          == request.resource.data.subtotal + request.resource.data.delivery;
+    }
+
+    /** Quantity of productId in the order created by this transaction. */
+    function orderedQty(items, productId) {
+      let a = items.size() > 0 && items[0].productId == productId ? items[0].qty : 0;
+      let b = items.size() > 1 && items[1].productId == productId ? items[1].qty : 0;
+      let c = items.size() > 2 && items[2].productId == productId ? items[2].qty : 0;
+      let d = items.size() > 3 && items[3].productId == productId ? items[3].qty : 0;
+      return a + b + c + d;
+    }
+
+    /**
+     * A shopper's stock write must point to an order created in THIS
+     * transaction (createdAt == request.time) containing this product, and the
+     * new stock must equal old stock minus the ordered quantity.
+     */
+    function stockDecrementMatchesOrder(productId) {
+      return request.resource.data.stockOrderId is string
+        && existsAfter(orderRef(request.resource.data.stockOrderId))
+        && getAfter(orderRef(request.resource.data.stockOrderId)).data.customerId == 'guest'
+        && getAfter(orderRef(request.resource.data.stockOrderId)).data.createdAt == request.time
+        && request.resource.data.stock == resource.data.stock
+          - orderedQty(getAfter(orderRef(request.resource.data.stockOrderId)).data.items, productId)
+        && request.resource.data.stock >= 0;
+    }
+
+    // Public catalogue; admins create/delete. Shoppers may only decrease stock
+    // inside a validated guest-checkout transaction.
     match /products/{productId} {
       allow read: if true;
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
-        signedIn() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']) &&
+        // Guest checkout is unauthenticated; the rule below is the authority.
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['stock', 'stockOrderId']) &&
+        request.resource.data.stock is int &&
         request.resource.data.stock >= 0 &&
-        request.resource.data.stock < resource.data.stock
+        request.resource.data.stock < resource.data.stock &&
+        stockDecrementMatchesOrder(productId)
       );
     }
 
-    // A profile belongs to its user; admins may manage it too.
+    // Delivery tariff reference data, written only by admins.
+    match /config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /users/{uid} {
       allow read, write: if isOwner(uid) || isAdmin();
     }
 
-    // Admin role is provisioned out of band (console/MCP). Members can see
-    // their own admin record, but nobody can write it from a client.
     match /admins/{uid} {
       allow read: if isOwner(uid);
       allow write: if false;
     }
 
-    // Customers read only their own orders. Status changes are admin-only,
-    // so a customer cannot cancel a pending order. Creation is locked to the
-    // signed-in user and to the 'pending' initial status.
+    // Only admins can read orders. Guests create them with fully
+    // server-derived values; status changes are admin-only; no deletes.
     match /orders/{orderId} {
       allow read: if isAdmin();
-      allow create: if isAdmin() && request.resource.data.status == 'pending';
+      allow create: if isAdmin() || validGuestOrder();
       allow update: if isAdmin();
       allow delete: if false;
     }

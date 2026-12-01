@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signCloudinaryUpload } from "@/lib/cloudinary";
+import { productPublicId, signCloudinaryUpload } from "@/lib/cloudinary";
 
 const SECRET = "test-cloudinary-api-secret";
 
@@ -26,5 +26,18 @@ describe("signCloudinaryUpload", () => {
     );
     expect(shuffled).toBe(inOrder);
     expect(shuffled).toBe("5f856dba4d8d8027bd22652a4a7cd5c6b632da42");
+  });
+});
+
+describe("productPublicId", () => {
+  it("returns an unguessable id inside the products folder", () => {
+    const id = productPublicId(1_700_000_000_000);
+    expect(id).toMatch(/^deavastore\/products\/1700000000-[0-9a-f]{32}$/);
+    expect(productPublicId(1_700_000_000_000)).not.toBe(id);
+  });
+
+  it("changes the signature when the public id changes", () => {
+    const params = { timestamp: 1700000000, folder: "deavastore/products", public_id: "a" };
+    expect(signCloudinaryUpload({ ...params, public_id: "b" }, SECRET)).not.toBe(signCloudinaryUpload(params, SECRET));
   });
 });

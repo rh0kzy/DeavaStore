@@ -5,8 +5,22 @@ Next.js (App Router, React 19, TypeScript) storefront connected to Firebase, wit
 ## Setup
 
 1. Copy `.env.example` to `.env.local` and fill in the Firebase web app config and the Cloudinary config (already set in Vercel).
-2. `npm install`
-3. `npm run dev`
+2. `npm ci`
+3. `npm run dev` (http://localhost:3000)
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Next.js development server |
+| `npm run build` | production build |
+| `npm start` | serve the production build |
+| `npx tsc --noEmit` | typecheck (used by CI; `npm run lint` / `next lint` is deprecated in Next 15 and needs interactive ESLint setup) |
+| `npm test` | unit tests with Vitest |
+
+The GitHub Actions workflow in `../.github/workflows/ci.yml` runs typecheck, tests and build on pushes to `main` and on pull requests.
+
+Note: `src/app/hero-emblem.test.ts` reads an image with `python3`/numpy and an absolute path (`/home/aymen/...`), so it fails in CI until it is made portable.
 
 ## Firebase
 
@@ -22,8 +36,12 @@ Next.js (App Router, React 19, TypeScript) storefront connected to Firebase, wit
 
 ## Rules
 
-Security rules live in `../backend/`. Deploy Firestore rules with the Firebase CLI from the repository root (`firebase deploy --only firestore:rules`). Storage rules are no longer needed for product images.
+Security rules live in `../backend/`. Deploy them with the Firebase CLI from `backend/` (`firebase deploy --only firestore:rules,storage`). Product images now go to Cloudinary, so the Storage rules are not used for that path. To validate rules locally, use the Firebase emulator (`npx firebase-tools emulators:exec --only firestore,storage --project will-bc33c` from `backend/`). See `../backend/README.md` for the rule contract.
 
 ## Prices
 
-DA currency. Free delivery from 8,000 DA, otherwise 600 DA. Customers cannot cancel a pending order; only admins change statuses.
+Currency: DA. Current checkout computes delivery per wilaya (home vs stopdesk); the legacy flat 600 DA / 8,000 DA free-delivery wording in older notes is obsolete. Customers cannot cancel a pending order; only admins change statuses.
+
+## Not implemented yet
+
+The UI is English-only (no i18n for French/Arabic) and there is no PWA (manifest, service worker, offline support). These are tracked as possible additions in the project audit note, not shipped features.

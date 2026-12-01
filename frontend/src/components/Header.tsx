@@ -142,7 +142,7 @@ export default function Header() {
             <Link href="/checkout" onClick={() => setOpen(false)}>{t("nav.cart", { count })}</Link>
           </nav>
           <div className="mobile-menu-foot">
-            <span>Jewelry for every version of you.</span>
+            <span>{t("home.tagline1")} {t("home.tagline2")}{t("home.taglineEm")} {t("home.tagline3")}</span>
             <LanguageSwitcher />
           </div>
         </div>

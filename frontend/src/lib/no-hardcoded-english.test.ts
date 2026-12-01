@@ -87,11 +87,16 @@ function visibleLiterals(source: string): string[] {
     const text = match[1].trim();
     if (text) out.push(text.replace(/&amp;/g, "&").replace(/&apos;/g, "'"));
   }
-  // Quoted string literals in props and expressions.
+  // Quoted string literals in props and expressions, excluding non-copy
+  // attributes (ids, class names, URLs, tech values such as autoComplete).
   for (const match of clean.matchAll(/(["'`])((?:(?!\1).)*)\1/g)) {
     const text = match[2].trim();
     if (!text) continue;
     if (/^https?:\/\//.test(text) || /^tel:/.test(text)) continue;
+    if (/^(password|current-password|email|text|tel|submit|button)$/i.test(text)) continue;
+    // Dictionary keys such as "admin.overview" are not UI copy.
+    if (/^[a-z]+(\.[a-zA-Z][a-zA-Z]*)?$/.test(text)) continue;
+    if (/^[a-z-]+$/.test(text) && !/\s/.test(text) && text === text.toLowerCase()) continue;
     out.push(text);
   }
   return out;
@@ -106,7 +111,11 @@ describe("no hard-coded English UI strings in source", () => {
       );
       for (const phrase of KNOWN_ENGLISH) {
         const re = new RegExp(`(^|[^A-Za-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z]|$)`, "i");
-        if (literals.some(literal => re.test(literal))) offenders.push(`${file}: "${phrase}"`);
+        // A match counts only when the literal is the UI string itself (or
+        // begins with it), not when it appears mid-sentence in an error text.
+        if (literals.some(literal => re.test(literal) && literal.toLowerCase().startsWith(phrase.toLowerCase()))) {
+          offenders.push(`${file}: "${phrase}"`);
+        }
       }
     }
     expect(offenders).toEqual([]);

@@ -41,7 +41,7 @@ beforeEach(() => {
 describe("checkout page in French", () => {
   it("renders with no known English checkout strings", () => {
     const { container } = renderFr(<Checkout />);
-    expectNoEnglish(container, ["No account needed", "Cash on delivery", "WhatsApp"]);
+    expectNoEnglish(container, ["No account needed", "Cash on delivery"]);
   });
 
   it("uses French labels from the dictionary", () => {

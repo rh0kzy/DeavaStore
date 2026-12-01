@@ -1,25 +1,47 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { getMyOrders } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import type { Order } from "@/lib/types";
 
 export default function Orders() {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
-  useEffect(() => { if (user) getMyOrders(user.uid).then(setOrders).catch(() => setOrders([])); }, [user]);
-  if (loading) return <main className="wrap"><p className="muted">Loading…</p></main>;
-  if (!user) return <main className="wrap panel center"><p className="muted">Log in to see your orders.</p><a className="btn red" href="/login">Log in</a></main>;
+  const [error, setError] = useState(false);
+  const [fetched, setFetched] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    getMyOrders(user.uid)
+      .then(list => { if (!cancelled) { setOrders(list); setFetched(true); } })
+      .catch(() => { if (!cancelled) { setError(true); setFetched(true); } });
+    return () => { cancelled = true; };
+  }, [user]);
+
+  if (loading) return <main className="wrap"><p className="muted">{t("orders.loading")}</p></main>;
+  if (!user) return (
+    <main className="wrap panel center">
+      <p className="muted">{t("orders.login")}</p>
+      <Link className="btn red" href="/login" style={{ marginTop: 16 }}>{t("nav.login")}</Link>
+    </main>
+  );
   return (
-    <main className="wrap"><h1 className="serif" style={{fontSize:40}}>My orders</h1>
-      {!orders.length ? <p className="muted" style={{marginTop:24}}>No orders yet.</p> : orders.map(o => (
-        <div className="panel" key={o.id}>
-          <div className="row"><span><strong>Order {o.id.slice(0,8)}</strong></span><span>{o.status}</span></div>
-          {o.items.map(i => <div className="row" key={i.productId}><span>{i.name} × {i.qty}</span><span>{formatPrice(i.price * i.qty)}</span></div>)}
-          <div className="row"><strong>Total</strong><strong>{formatPrice(o.total)}</strong></div>
-        </div>
-      ))}
+    <main className="wrap"><h1 className="serif" style={{ fontSize: 40 }}>{t("orders.title")}</h1>
+      {error && <p className="error" role="alert">{t("orders.session")} <Link className="inline-link" href="/login">{t("nav.login")}</Link></p>}
+      {!fetched ? <p className="muted">{t("orders.loading")}</p>
+        : !orders.length && !error ? <p className="muted" style={{ marginTop: 24 }}>{t("orders.empty")}</p>
+        : orders.map(o => (
+          <div className="panel" key={o.id}>
+            <div className="row"><span><strong>Order {o.id.slice(0, 8)}</strong></span><span>{o.status}</span></div>
+            {o.items.map(i => <div className="row" key={i.productId}><span>{i.name} × {i.qty}</span><span>{formatPrice(i.price * i.qty)}</span></div>)}
+            <div className="row"><strong>{t("checkout.total")}</strong><strong>{formatPrice(o.total)}</strong></div>
+          </div>
+        ))}
     </main>
   );
 }

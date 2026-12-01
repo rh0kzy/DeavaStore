@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { cartTotals, useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { placeOrder } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
@@ -11,11 +14,12 @@ const DEFAULT_WILAYA = WILAYAS.find(w => w.name === "Alger")?.name ?? WILAYAS[0]
 
 export default function Checkout() {
   const { items, subtotal, clear, setQty, remove } = useCart();
+  const { t } = useLanguage();
   const [name, setName] = useState(""); const [phone, setPhone] = useState("");
   const [wilaya, setWilaya] = useState(DEFAULT_WILAYA); const [address, setAddress] = useState("");
   const [method, setMethod] = useState<DeliveryMethod>("domicile");
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
 
   const selected = getWilaya(wilaya);
   const fee = deliveryFee(selected, method);
@@ -23,22 +27,37 @@ export default function Checkout() {
   const served = isWilayaServed(selected);
   const { delivery, total } = cartTotals(items, fee ?? 0);
 
-  if (done) return <main className="wrap panel center"><h1 className="script" style={{fontSize:48}}>Thank you</h1><p className="muted">Your order has been received. You'll receive a message or a call on WhatsApp to confirm it.</p><a className="btn" href="/shop" style={{marginTop:16}}>Keep browsing</a></main>;
+  if (done) return (
+    <main className="wrap panel center">
+      <h1 className="script" style={{ fontSize: 48 }}>{t("checkout.thanks")}</h1>
+      <p className="muted">{t("checkout.received")}</p>
+      <p className="order-number">{t("checkout.number")}: <strong>#{done}</strong></p>
+      <Link className="btn" href="/shop" style={{ marginTop: 16 }}>{t("checkout.keep")}</Link>
+    </main>
+  );
 
   return (
-    <main className="wrap"><h1 className="serif" style={{fontSize:40}}>Checkout</h1>
+    <main className="wrap"><h1 className="serif" style={{ fontSize: 40 }}>{t("checkout.title")}</h1>
       <form className="panel" onSubmit={async e => {
-        e.preventDefault(); setError(""); setBusy(true);
+        e.preventDefault(); setError("");
+        const shortStock = items.find(i => i.product.stock < i.qty);
+        if (shortStock) {
+          setError(t("checkout.stockError", { name: shortStock.product.name, stock: shortStock.product.stock }));
+          return;
+        }
+        setBusy(true);
         try {
-          await placeOrder({ name, phone, wilaya, address, deliveryMethod: method }, items);
-          clear(); setDone(true);
+          const id = await placeOrder({ name, phone, wilaya, address, deliveryMethod: method }, items);
+          clear(); setDone(id);
         } catch (err) { setError(err instanceof Error ? err.message : "Could not place order."); }
         finally { setBusy(false); }
       }}>
-        <p className="muted" style={{marginBottom:14}}>No account needed. We confirm every order on WhatsApp.</p>
-        <label htmlFor="name">Full name</label><input id="name" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
-        <label htmlFor="phone">Phone</label><input id="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="0X XX XX XX XX" value={phone} onChange={e => setPhone(e.target.value)} />
-        <label htmlFor="wilaya">Wilaya</label>
+        <p className="muted" style={{ marginBottom: 14 }}>No account needed. We confirm every order on WhatsApp.</p>
+        <label htmlFor="name">{t("checkout.name")}</label><input id="name" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
+        <label htmlFor="phone">{t("checkout.phone")}</label>
+        <input id="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="0X XX XX XX XX" aria-describedby="phone-help" value={phone} onChange={e => setPhone(e.target.value)} />
+        <p id="phone-help" className="muted" style={{ fontSize: 12, marginTop: 4 }}>{t("checkout.phoneHelp")}</p>
+        <label htmlFor="wilaya">{t("checkout.wilaya")}</label>
         <select id="wilaya" value={wilaya} onChange={e => {
           const nextName = e.target.value;
           const next = getWilaya(nextName);
@@ -52,7 +71,7 @@ export default function Checkout() {
         </select>
 
         <fieldset className="delivery-methods">
-          <legend>Delivery method</legend>
+          <legend>{t("checkout.delivery")}</legend>
           {DELIVERY_METHODS.map(m => {
             const price = selected ? selected[m.value] : null;
             const active = method === m.value;
@@ -70,16 +89,16 @@ export default function Checkout() {
           })}
         </fieldset>
         {served
-          ? <p className="muted" style={{fontSize:13}}>Estimated delivery: {selected?.delay}.</p>
+          ? <p className="muted" style={{ fontSize: 13 }}>Estimated delivery: {selected?.delay}.</p>
           : <p className="error" role="alert">Delivery is not available in {wilaya} yet. Please choose another wilaya.</p>}
 
-        <label htmlFor="address">{method === "stopdesk" ? "Address or preferred stopdesk" : "Address"}</label>
+        <label htmlFor="address">{method === "stopdesk" ? t("checkout.stopdesk") : t("checkout.address")}</label>
         <input id="address" required autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} />
 
         <ul className="cart-lines" aria-label="Items in your cart">
           {items.map(i => (
             <li className="cart-line" key={i.product.id}>
-              <img className="cart-line-photo" src={productImageUrl(i.product)} alt={i.product.name} loading="lazy" />
+              <Image className="cart-line-photo" src={productImageUrl(i.product)} alt={i.product.name} width={54} height={54} sizes="54px" loading="lazy" />
               <div className="cart-line-info">
                 <span className="cart-line-name">{i.product.name}</span>
                 <span className="cart-line-price">{formatPrice(i.product.price)} each</span>
@@ -97,13 +116,13 @@ export default function Checkout() {
             </li>
           ))}
         </ul>
-        {!items.length && <p className="muted" style={{fontSize:13}}>Your cart is empty. <a href="/shop" style={{textDecoration:"underline",textUnderlineOffset:3}}>Continue shopping</a>.</p>}
-        <div className="row"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
-        <div className="row"><span>Delivery</span><span>{unavailable ? "Unavailable" : formatPrice(delivery)}</span></div>
-        <div className="row"><strong>Total to pay</strong><strong>{formatPrice(total)}</strong></div>
-        <p className="muted" style={{fontSize:13}}>Cash on delivery. We'll message or call you on WhatsApp to confirm before shipping.</p>
+        {!items.length && <p className="muted" style={{ fontSize: 13 }}>{t("checkout.empty")} <Link href="/shop" className="inline-link">{t("checkout.continue")}</Link>.</p>}
+        <div className="row"><span>{t("checkout.subtotal")}</span><span>{formatPrice(subtotal)}</span></div>
+        <div className="row"><span>{t("checkout.deliveryFee")}</span><span>{unavailable ? "Unavailable" : formatPrice(delivery)}</span></div>
+        <div className="row"><strong>{t("checkout.total")}</strong><strong>{formatPrice(total)}</strong></div>
+        <p className="muted" style={{ fontSize: 13 }}>Cash on delivery. We'll message or call you on WhatsApp to confirm before shipping.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn red" style={{marginTop:18,width:"100%"}} disabled={busy || !items.length || unavailable}>{busy ? "Placing order…" : "Place order"}</button>
+        <button className="btn red" style={{ marginTop: 18, width: "100%" }} disabled={busy || !items.length || unavailable}>{busy ? t("checkout.placing") : t("checkout.place")}</button>
       </form>
     </main>
   );

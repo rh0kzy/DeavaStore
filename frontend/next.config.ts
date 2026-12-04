@@ -29,6 +29,17 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  images: {
+    // Product photos are uploaded to Cloudinary; next/image rejects remote
+    // URLs unless the hostname is explicitly allowlisted (400 otherwise).
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      },
+    ],
+  },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

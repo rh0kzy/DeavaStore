@@ -139,6 +139,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--garnet2)}
 .lang-option{min-width:44px;min-height:36px;padding:4px 10px;font-size:12px;color:var(--mute)}
 .lang-option[aria-pressed=true]{background:var(--bone);color:#291119;font-weight:700}
 .mobile-menu-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mobile-menu-foot-actions{display:flex;align-items:center;gap:12px;flex:none}
+.mobile-menu-foot a.login-mini{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:99px;color:var(--mute);transition:color .15s ease,border-color .15s ease}
+.mobile-menu-foot a.login-mini:hover,.mobile-menu-foot a.login-mini:focus-visible{color:var(--garnet2);border-color:var(--garnet2)}
 .inline-link{color:var(--garnet2);text-decoration:underline;text-underline-offset:3px}
 .order-number{margin-top:14px;font-size:16px}
 .order-number strong{font-family:var(--font-serif),"Cormorant Garamond",Georgia,serif;font-size:24px;color:var(--silver)}

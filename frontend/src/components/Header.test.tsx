@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ logout: vi.fn(async () => {}) }));
+const mocks = vi.hoisted(() => ({
+  logout: vi.fn(async () => {}),
+  auth: { isAdmin: false, user: null as { email: string } | null },
+}));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode; [key: string]: unknown }) => (
@@ -12,7 +15,7 @@ vi.mock("next/link", () => ({
 vi.mock("next/navigation", () => ({ usePathname: () => "/shop" }));
 vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => <img {...props} /> }));
 vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ user: null, isAdmin: false, logout: mocks.logout, loading: false, profile: null, login: vi.fn() }),
+  useAuth: () => ({ user: mocks.auth.user, isAdmin: mocks.auth.isAdmin, logout: mocks.logout, loading: false, profile: null, login: vi.fn() }),
 }));
 vi.mock("@/context/CartContext", () => ({
   useCart: () => ({ count: 2, items: [], add: vi.fn(), setQty: vi.fn(), remove: vi.fn(), clear: vi.fn(), subtotal: 0, toast: "" }),
@@ -36,7 +39,11 @@ vi.mock("./CartToast", () => ({ default: () => <span data-testid="cart-toast" />
 
 import Header from "./Header";
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.auth.isAdmin = false;
+  mocks.auth.user = null;
+});
 
 describe("desktop navigation", () => {
   it("shows a login icon next to the cart when logged out", () => {
@@ -61,5 +68,41 @@ describe("contact and categories navigation", () => {
     expect(screen.getAllByLabelText("Contact").some(el => el.getAttribute("href") === "/contact")).toBe(true);
     expect(screen.getAllByLabelText("Categories").some(el => el.getAttribute("href") === "/shop#categories")).toBe(true);
     expect(container.innerHTML.toLowerCase()).not.toContain("instagram");
+  });
+});
+
+describe("mobile sheet cleanup", () => {
+  it("keeps only shopping links in the sheet and puts login at the bottom", () => {
+    const { container } = render(<Header />);
+    fireEvent.click(container.querySelector<HTMLButtonElement>(".menu-toggle")!);
+    const sheet = container.querySelector(".mobile-menu")!;
+    const hrefs = Array.from(sheet.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/shop");
+    expect(hrefs).toContain("/shop#categories");
+    expect(hrefs).toContain("/contact");
+    expect(hrefs).toContain("/checkout");
+    expect(hrefs).not.toContain("/orders");
+    expect(hrefs).not.toContain("/admin");
+    expect(sheet.querySelector("nav a[href='/login']")).toBeNull();
+    const login = sheet.querySelector<HTMLAnchorElement>("a.login-mini");
+    expect(login).not.toBeNull();
+    expect(login!.getAttribute("href")).toBe("/login");
+    expect(login!.getAttribute("aria-label")).toBe("Log in");
+  });
+
+  it("hides admin links and logout in an admin's mobile sheet but not on desktop", () => {
+    mocks.auth.isAdmin = true;
+    mocks.auth.user = { email: "admin@example.com" };
+    const { container } = render(<Header />);
+    fireEvent.click(container.querySelector<HTMLButtonElement>(".menu-toggle")!);
+    const sheet = container.querySelector(".mobile-menu")!;
+    const sheetHrefs = Array.from(sheet.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(sheetHrefs).not.toContain("/admin");
+    expect(sheetHrefs).not.toContain("/orders");
+    expect(Array.from(sheet.querySelectorAll("button")).some((b) => b.textContent === "Log out")).toBe(false);
+    const desktop = container.querySelector(".desktop-nav")!;
+    expect(desktop.querySelector("a[href='/admin']")).not.toBeNull();
+    expect(desktop.querySelector("a[href='/orders']")).not.toBeNull();
+    expect(Array.from(desktop.querySelectorAll("button")).some((b) => b.textContent === "Log out")).toBe(true);
   });
 });

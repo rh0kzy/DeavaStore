@@ -132,18 +132,19 @@ export default function Header() {
             <Link href="/shop" onClick={() => setOpen(false)}>{t("nav.shop")}</Link>
             <Link href="/shop#categories" onClick={() => setOpen(false)}>{t("nav.categories")}</Link>
             <Link href="/contact" onClick={() => setOpen(false)}>{t("nav.contact")}</Link>
-            <Link href="/orders" onClick={() => setOpen(false)}>{t("nav.orders")}</Link>
-            {isAdmin && <Link href="/admin" onClick={() => setOpen(false)}>{t("nav.admin")}</Link>}
-            {isAdmin ? (
-              <button type="button" onClick={() => { logout(); setOpen(false); }}>{t("nav.logout")}</button>
-            ) : (
-              <Link href="/login" onClick={() => setOpen(false)}>{t("nav.login")}</Link>
-            )}
             <Link href="/checkout" onClick={() => setOpen(false)}>{t("nav.cart", { count })}</Link>
           </nav>
           <div className="mobile-menu-foot">
             <span>{t("home.tagline")}</span>
-            <LanguageSwitcher />
+            <div className="mobile-menu-foot-actions">
+              <Link href="/login" className="login-mini" aria-label={t("nav.login")} title={t("nav.login")} onClick={() => setOpen(false)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.5" />
+                  <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+                </svg>
+              </Link>
+              <LanguageSwitcher />
+            </div>
           </div>
         </div>
       )}

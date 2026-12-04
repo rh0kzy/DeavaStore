@@ -10,10 +10,20 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-deavastore \"node --test tests/rules.test.mjs\""
   },
   "dependencies": {
-    "firebase-admin": "^13.0.0"
+    "firebase-admin": "^14.5.1"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
-    "firebase-tools": "^15.0.0"
+    "firebase-tools": "^15.38.1"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7",
+    "tar": "^8.1.2",
+    "uuid": "^11.1.1",
+    "glob": "^15.0.0",
+    "minimatch": "^11.0.10",
+    "@opentelemetry/core": "^3.1.2",
+    "rimraf": "^6.1.4",
+    "google-gax": "^6.17.0"
   }
 }

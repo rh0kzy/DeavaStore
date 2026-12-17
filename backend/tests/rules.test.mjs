@@ -23,8 +23,9 @@ const product = (price, stock, name = "Test necklace") => ({
   imageUrls: [], stock, active: true, createdAt: 1, updatedAt: 1,
 });
 
-const order = (items, subtotal, delivery, total, phone = "0555123456") => ({
-  customerId: "guest",
+const order = (items, subtotal, delivery, total, phone = "0555123456", customerId = "guest", userId = undefined) => ({
+  customerId,
+  ...(userId ? { userId } : {}),
   customer: { name: "Amina", phone },
   items,
   subtotal, delivery, total,
@@ -59,6 +60,16 @@ after(async () => { await testEnv?.cleanup(); });
 
 async function guestTx(writes) {
   const db = testEnv.unauthenticatedContext().firestore();
+  return db.runTransaction(async tx => {
+    for (const { ref, data, mode } of writes) {
+      if (mode === "set") tx.set(db.doc(ref), data);
+      else tx.update(db.doc(ref), data);
+    }
+  });
+}
+
+async function userTx(writes) {
+  const db = testEnv.authenticatedContext(SHOPPER_UID).firestore();
   return db.runTransaction(async tx => {
     for (const { ref, data, mode } of writes) {
       if (mode === "set") tx.set(db.doc(ref), data);
@@ -127,6 +138,40 @@ test("admin can read orders", async () => {
   const db = testEnv.authenticatedContext(ADMIN_UID).firestore();
   await assertSucceeds(db.doc("orders/guest-ok").get());
   await assertSucceeds(db.collection("orders").get());
+});
+
+
+test("valid user order with matching stock writes is accepted", async () => {
+  await testEnv.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc("products/p").update({ stock: 10 });
+  });
+  await assertSucceeds(userTx([
+    setOrder("user-ok", order([item("p", 1000, 2)], 2000, 400, 2400, "0555123456", "guest", SHOPPER_UID)),
+    decStock("p", 8, "user-ok"),
+  ]));
+});
+
+test("user order with mismatched customerId is rejected", async () => {
+  await assertFails(userTx([
+    setOrder("user-bad", order([item("p", 1000, 1)], 1000, 400, 1400, "0555123456", "guest", "someone-else")),
+    decStock("p", 9, "user-bad"),
+  ]));
+});
+
+test("shopper can read own order", async () => {
+  const db = testEnv.authenticatedContext(SHOPPER_UID).firestore();
+  await assertSucceeds(db.doc("orders/user-ok").get());
+});
+
+test("shopper cannot read another user's order", async () => {
+  const db = testEnv.authenticatedContext(SHOPPER_UID).firestore();
+  await assertFails(db.doc("orders/guest-ok").get());
+});
+
+test("shopper cannot read orders collection", async () => {
+  const db = testEnv.authenticatedContext(SHOPPER_UID).firestore();
+  // collection listing is admin-only; a single get on own doc is allowed instead
+  await assertFails(db.collection("orders").get());
 });
 
 test("guest cannot update or delete orders", async () => {

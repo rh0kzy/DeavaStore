@@ -15,6 +15,9 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => <img {...props} /> }));
 vi.mock("@/lib/orders", () => ({ placeOrder: mocks.placeOrder }));
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({ user: null, profile: null, isAdmin: false, loading: false, login: vi.fn(), logout: vi.fn(), signup: vi.fn() }),
+}));
 vi.mock("@/context/CartContext", () => ({
   cartTotals: (items: CartItem[], fee = 0) => {
     const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
@@ -84,7 +87,7 @@ describe("checkout cart", () => {
     fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Alger" } });
     fireEvent.submit(document.querySelector("form")!);
     await waitFor(() => expect(mocks.placeOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Amina" }), cartItems,
+      expect.objectContaining({ name: "Amina" }), cartItems, undefined,
     ));
   });
 
@@ -96,7 +99,7 @@ describe("checkout cart", () => {
     fireEvent.submit(document.querySelector("form")!);
     await waitFor(() => expect(screen.getByText(/order has been received/i)).toBeTruthy());
     expect(mocks.placeOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Amina", wilaya: expect.any(String) }), cartItems,
+      expect.objectContaining({ name: "Amina", wilaya: expect.any(String) }), cartItems, undefined,
     );
     expect(mocks.clear).toHaveBeenCalled();
     // Newer checkout shows the short order number when placeOrder resolves an id.

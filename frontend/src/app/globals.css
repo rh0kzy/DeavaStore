@@ -30,6 +30,7 @@ header{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)
 .mobile-actions{display:none;align-items:center;gap:12px}
 .cart-mini{display:inline-flex;align-items:center;gap:5px;color:var(--bone)}
 .cart-mini span{min-width:21px;height:21px;padding:0 5px;border:1px solid var(--line);border-radius:99px;display:grid;place-items:center;font-size:11px;line-height:1}
+.orders-mini{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;color:var(--bone)}
 .menu-toggle{width:44px;height:44px;min-width:44px;min-height:44px;display:none;place-content:center;gap:5px;border:1px solid var(--line);border-radius:2px}
 .menu-toggle span{display:block;width:18px;height:1px;background:var(--bone);transition:transform .2s,opacity .2s}
 .menu-toggle.active span:nth-child(1){transform:translateY(6px) rotate(45deg)}

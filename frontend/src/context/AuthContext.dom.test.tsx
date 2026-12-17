@@ -6,8 +6,10 @@ import type { User } from "firebase/auth";
 const mocks = vi.hoisted(() => ({
   onAuthStateChanged: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
+  createUserWithEmailAndPassword: vi.fn(),
   signOut: vi.fn(),
   getDoc: vi.fn(),
+  setDoc: vi.fn(),
   doc: vi.fn((_db: unknown, ...segments: string[]) => ({ path: segments.join("/") })),
   push: vi.fn(),
 }));
@@ -15,12 +17,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("firebase/auth", () => ({
   onAuthStateChanged: mocks.onAuthStateChanged,
   signInWithEmailAndPassword: mocks.signInWithEmailAndPassword,
-  createUserWithEmailAndPassword: vi.fn(),
+  createUserWithEmailAndPassword: mocks.createUserWithEmailAndPassword,
   signOut: mocks.signOut,
 }));
 vi.mock("firebase/firestore", () => ({
   doc: mocks.doc,
   getDoc: mocks.getDoc,
+  setDoc: mocks.setDoc,
 }));
 vi.mock("@/lib/firebase", () => ({
   auth: () => ({}),
@@ -44,6 +47,8 @@ function docSnap(exists: boolean, data: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.signInWithEmailAndPassword.mockResolvedValue({});
+  mocks.createUserWithEmailAndPassword.mockResolvedValue({ user: { uid: "new-uid" } });
+  mocks.setDoc.mockResolvedValue(undefined);
   mocks.signOut.mockResolvedValue(undefined);
 });
 
@@ -95,6 +100,17 @@ describe("AuthProvider", () => {
     expect(mocks.push).toHaveBeenCalledWith("/");
   });
 
+
+  it("signup creates a Firebase user and writes a users/{uid} profile", async () => {
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await act(async () => { await api.signup("new@b.test", "secret"); });
+    expect(mocks.createUserWithEmailAndPassword).toHaveBeenCalledWith({}, "new@b.test", "secret");
+    expect(mocks.setDoc).toHaveBeenCalled();
+    const [ref, data] = mocks.setDoc.mock.calls[0];
+    expect(ref.path).toBe("users/new-uid");
+    expect(data).toMatchObject({ uid: "new-uid", email: "new@b.test", name: "", phone: "", wilaya: "", address: "" });
+    expect(typeof data.createdAt).toBe("number");
+  });
   it("throws when hooks are used without the provider", () => {
     expect(() => render(<Probe />)).toThrow(/must be used inside AuthProvider/);
   });

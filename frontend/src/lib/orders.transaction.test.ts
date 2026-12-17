@@ -123,17 +123,23 @@ describe("placeOrder", () => {
     expect(tx.set.mock.calls[0][1].delivery).toBe(250);
     expect(tx.set.mock.calls[0][1].total).toBe(1750);
   });
+
+  it("stores the signed-in user's uid on the order", async () => {
+    await placeOrder(customer, [item(product("p1"))], "user-uid");
+    expect(tx.set.mock.calls[0][1].userId).toBe("user-uid");
+    expect(tx.set.mock.calls[0][1].customerId).toBe("guest");
+  });
 });
 
 describe("order reads and status updates", () => {
-  it("getMyOrders filters by customerId and sorts newest first", async () => {
+  it("getMyOrders filters by userId and sorts newest first", async () => {
     getDocsMock.mockResolvedValue({ docs: [
       { id: "old", data: () => ({ createdAt: 100, total: 1 }) },
       { id: "new", data: () => ({ createdAt: { toMillis: () => 200 }, total: 2 }) },
     ] });
     const orders = await getMyOrders("some-uid");
     expect(orders.map(o => o.id)).toEqual(["new", "old"]);
-    expect(vi.mocked(where).mock.calls[0]).toMatchObject(["customerId", "==", "some-uid"]);
+    expect(vi.mocked(where).mock.calls[0]).toMatchObject(["userId", "==", "some-uid"]);
   });
 
   it("getAllOrders sorts mixed Timestamp/number createdAt safely", async () => {

@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, type User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db, firebaseConfigured } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/types";
 
@@ -12,6 +12,7 @@ type AuthCtx = {
   isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -42,6 +43,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthCtx = {
     user, profile, isAdmin, loading,
     login: (email, password) => signInWithEmailAndPassword(auth(), email, password).then(() => undefined),
+    signup: async (email, password) => {
+      const cred = await createUserWithEmailAndPassword(auth(), email, password);
+      const profileData = {
+        uid: cred.user.uid,
+        email,
+        name: "",
+        phone: "",
+        wilaya: "",
+        address: "",
+        createdAt: Date.now(),
+      };
+      await setDoc(doc(db(), "users", cred.user.uid), profileData);
+      setProfile(profileData as UserProfile);
+    },
     logout: async () => {
       await signOut(auth());
       router.push("/");

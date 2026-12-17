@@ -55,7 +55,7 @@ function orderTime(value: unknown): number {
  * The same transaction writes `stockOrderId` on every decremented product,
  * which is what lets the rules tie the stock decrease to this new order.
  */
-export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Promise<string> {
+export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid?: string): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
   // The Firestore rules validate at most 4 distinct product lines per order.
   if (new Set(items.map(item => item.product.id)).size > 4) {
@@ -99,7 +99,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Pr
     const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
     const total = subtotal + fee;
 
-    tx.set(orderRef, {
+    const orderData: Record<string, unknown> = {
       customerId: "guest",
       customer: { name: customer.name, phone: customer.phone },
       items: orderItems,
@@ -110,7 +110,9 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Pr
       deliveryMethod: customer.deliveryMethod,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (uid) orderData.userId = uid;
+    tx.set(orderRef, orderData);
 
     productIds.forEach((id, i) => {
       tx.update(productRefs[i], {
@@ -131,7 +133,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Pr
  * confirmation is shown in the checkout UI; order history is an admin feature.
  */
 export async function getMyOrders(uid: string): Promise<Order[]> {
-  const snap = await getDocs(query(collection(db(), "orders"), where("customerId", "==", uid)));
+  const snap = await getDocs(query(collection(db(), "orders"), where("userId", "==", uid)));
   return snap.docs
     .map(d => ({ id: d.id, ...d.data() } as Order))
     .sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt));

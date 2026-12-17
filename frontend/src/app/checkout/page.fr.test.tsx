@@ -31,6 +31,10 @@ vi.mock("@/context/CartContext", () => {
   };
 });
 
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({ user: null, profile: null, isAdmin: false, loading: false, login: vi.fn(), logout: vi.fn(), signup: vi.fn() }),
+}));
+
 import Checkout from "./page";
 
 beforeEach(() => {

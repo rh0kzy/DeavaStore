@@ -55,7 +55,7 @@ function orderTime(value: unknown): number {
  * The same transaction writes `stockOrderId` on every decremented product,
  * which is what lets the rules tie the stock decrease to this new order.
  */
-export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Promise<string> {
+export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid?: string): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
   // The Firestore rules validate at most 4 distinct product lines per order.
   if (new Set(items.map(item => item.product.id)).size > 4) {
@@ -100,7 +100,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Pr
     const total = subtotal + fee;
 
     tx.set(orderRef, {
-      customerId: "guest",
+      customerId: uid ?? "guest",
       customer: { name: customer.name, phone: customer.phone },
       items: orderItems,
       subtotal, delivery: fee, total,

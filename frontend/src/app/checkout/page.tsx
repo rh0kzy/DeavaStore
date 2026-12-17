@@ -3,6 +3,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cartTotals, useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { placeOrder } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
@@ -14,9 +15,10 @@ const DEFAULT_WILAYA = WILAYAS.find(w => w.name === "Alger")?.name ?? WILAYAS[0]
 
 export default function Checkout() {
   const { items, subtotal, clear, setQty, remove } = useCart();
+  const { user, profile } = useAuth();
   const { t, tp } = useLanguage();
-  const [name, setName] = useState(""); const [phone, setPhone] = useState("");
-  const [wilaya, setWilaya] = useState(DEFAULT_WILAYA); const [address, setAddress] = useState("");
+  const [name, setName] = useState(profile?.name ?? ""); const [phone, setPhone] = useState(profile?.phone ?? "");
+  const [wilaya, setWilaya] = useState(profile?.wilaya || DEFAULT_WILAYA); const [address, setAddress] = useState(profile?.address ?? "");
   const [method, setMethod] = useState<DeliveryMethod>("domicile");
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -47,12 +49,12 @@ export default function Checkout() {
         }
         setBusy(true);
         try {
-          const id = await placeOrder({ name, phone, wilaya, address, deliveryMethod: method }, items);
+          const id = await placeOrder({ name, phone, wilaya, address, deliveryMethod: method }, items, user?.uid);
           clear(); setDone(id);
         } catch (err) { setError(err instanceof Error ? err.message : t("checkout.failed")); }
         finally { setBusy(false); }
       }}>
-        <p className="muted" style={{ marginBottom: 14 }}>{t("checkout.noAccount")}</p>
+        {!user && <p className="muted" style={{ marginBottom: 14 }}>{t("checkout.noAccount")}</p>}
         <label htmlFor="name">{t("checkout.name")}</label><input id="name" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
         <label htmlFor="phone">{t("checkout.phone")}</label>
         <input id="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="0X XX XX XX XX" aria-describedby="phone-help" value={phone} onChange={e => setPhone(e.target.value)} />

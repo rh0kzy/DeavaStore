@@ -123,6 +123,11 @@ describe("placeOrder", () => {
     expect(tx.set.mock.calls[0][1].delivery).toBe(250);
     expect(tx.set.mock.calls[0][1].total).toBe(1750);
   });
+
+  it("links the order to the signed-in user when a uid is provided", async () => {
+    await placeOrder(customer, [item(product("p1"))], "user-uid");
+    expect(tx.set.mock.calls[0][1].customerId).toBe("user-uid");
+  });
 });
 
 describe("order reads and status updates", () => {

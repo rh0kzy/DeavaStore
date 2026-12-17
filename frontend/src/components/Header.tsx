@@ -94,8 +94,18 @@ export default function Header() {
               </svg>
             </Link>
             <LanguageSwitcher />
-            {isAdmin && <Link href="/admin">{t("nav.admin")}</Link>}
-            {isAdmin ? <><Link href="/orders">{t("nav.orders")}</Link><button onClick={() => logout()}>{t("nav.logout")}</button></> : (
+            {isAdmin && <Link href="/admin" className="nav-icon" aria-label={t("nav.admin")} title={t("nav.admin")}>{t("nav.admin")}</Link>}
+            {user ? (
+              <>
+                <Link href="/orders" className="nav-icon" aria-label={t("nav.orders")} title={t("nav.orders")}>
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 4h12l-1 16H7L6 4z" />
+                    <path d="M9 8h6M9 12h6M9 16h4" />
+                  </svg>
+                </Link>
+                <button onClick={() => logout()}>{t("nav.logout")}</button>
+              </>
+            ) : (
               <Link href="/login" className="nav-icon" aria-label={t("nav.login")} title={t("nav.login")}>
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="12" cy="8" r="3.5" />
@@ -112,6 +122,14 @@ export default function Header() {
             </Link>
           </nav>
           <div className="mobile-actions">
+            {user && (
+              <Link href="/orders" className="orders-mini" aria-label={t("nav.orders")} onClick={() => setOpen(false)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 4h12l-1 16H7L6 4z" />
+                  <path d="M9 8h6M9 12h6M9 16h4" />
+                </svg>
+              </Link>
+            )}
             <Link href="/checkout" className="cart-mini" aria-label={t("nav.cart", { count })} onClick={() => setOpen(false)}>
               <svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.4">
                 <path d="M4 7h16l-1.3 13H5.3L4 7z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" />

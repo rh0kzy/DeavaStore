@@ -49,6 +49,7 @@ export interface OrderItem { productId: string; name: string; price: number; qty
 export interface Order {
   id: string;
   customerId: string;
+  userId?: string;
   customer: { name: string; phone: string };
   items: OrderItem[];
   subtotal: number;

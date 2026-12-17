@@ -99,8 +99,8 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
     const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
     const total = subtotal + fee;
 
-    tx.set(orderRef, {
-      customerId: uid ?? "guest",
+    const orderData: Record<string, unknown> = {
+      customerId: "guest",
       customer: { name: customer.name, phone: customer.phone },
       items: orderItems,
       subtotal, delivery: fee, total,
@@ -110,7 +110,9 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
       deliveryMethod: customer.deliveryMethod,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (uid) orderData.userId = uid;
+    tx.set(orderRef, orderData);
 
     productIds.forEach((id, i) => {
       tx.update(productRefs[i], {
@@ -131,7 +133,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
  * confirmation is shown in the checkout UI; order history is an admin feature.
  */
 export async function getMyOrders(uid: string): Promise<Order[]> {
-  const snap = await getDocs(query(collection(db(), "orders"), where("customerId", "==", uid)));
+  const snap = await getDocs(query(collection(db(), "orders"), where("userId", "==", uid)));
   return snap.docs
     .map(d => ({ id: d.id, ...d.data() } as Order))
     .sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt));

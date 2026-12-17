@@ -164,7 +164,12 @@ service cloud.firestore {
      */
     function stockDecrementMatchesOrder(productId) {
       return request.resource.data.stockOrderId is string
-        && existsAfter(orderRef(request.resource.data.stockOrderId));
+        && existsAfter(orderRef(request.resource.data.stockOrderId))
+        && getAfter(orderRef(request.resource.data.stockOrderId)).data.customerId == 'guest'
+        && getAfter(orderRef(request.resource.data.stockOrderId)).data.createdAt == request.time
+        && request.resource.data.stock == resource.data.stock
+          - orderedQty(getAfter(orderRef(request.resource.data.stockOrderId)).data.items, productId)
+        && request.resource.data.stock >= 0;
     }
 
     // Public catalogue; admins create/delete. Shoppers may only decrease stock
@@ -202,7 +207,7 @@ service cloud.firestore {
     // server-derived values; status changes are admin-only; no deletes.
     match /orders/{orderId} {
       allow read: if isAdmin() || (signedIn() && resource != null && resource.data.userId == request.auth.uid);
-      allow create: if (signedIn() && request.resource.data.customerId == request.auth.uid) || validGuestOrder() || isAdmin();
+      allow create: if validGuestOrder() || isAdmin();
       allow update: if isAdmin();
       allow delete: if false;
     }

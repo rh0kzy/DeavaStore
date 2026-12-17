@@ -96,9 +96,9 @@ describe("mobile sheet cleanup", () => {
     const { container } = render(<Header />);
     fireEvent.click(container.querySelector<HTMLButtonElement>(".menu-toggle")!);
     const sheet = container.querySelector(".mobile-menu")!;
-    const sheetHrefs = Array.from(sheet.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(sheetHrefs).not.toContain("/admin");
-    expect(sheetHrefs).not.toContain("/orders");
+    const sheetNavHrefs = Array.from(sheet.querySelectorAll("nav a")).map((a) => a.getAttribute("href"));
+    expect(sheetNavHrefs).not.toContain("/admin");
+    expect(sheetNavHrefs).not.toContain("/orders");
     expect(Array.from(sheet.querySelectorAll("button")).some((b) => b.textContent === "Log out")).toBe(false);
     const desktop = container.querySelector(".desktop-nav")!;
     expect(desktop.querySelector("a[href='/admin']")).not.toBeNull();

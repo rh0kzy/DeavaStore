@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cartTotals, useCart } from "@/context/CartContext";
@@ -19,6 +19,14 @@ export default function Checkout() {
   const { t, tp } = useLanguage();
   const [name, setName] = useState(profile?.name ?? ""); const [phone, setPhone] = useState(profile?.phone ?? "");
   const [wilaya, setWilaya] = useState(profile?.wilaya || DEFAULT_WILAYA); const [address, setAddress] = useState(profile?.address ?? "");
+
+  useEffect(() => {
+    if (!profile) return;
+    if (!name && profile.name) setName(profile.name);
+    if (!phone && profile.phone) setPhone(profile.phone);
+    if (profile.wilaya && wilaya === DEFAULT_WILAYA) setWilaya(profile.wilaya);
+    if (!address && profile.address) setAddress(profile.address);
+  }, [profile]);
   const [method, setMethod] = useState<DeliveryMethod>("domicile");
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);

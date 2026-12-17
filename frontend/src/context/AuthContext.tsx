@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     login: (email, password) => signInWithEmailAndPassword(auth(), email, password).then(() => undefined),
     signup: async (email, password) => {
       const cred = await createUserWithEmailAndPassword(auth(), email, password);
-      await setDoc(doc(db(), "users", cred.user.uid), {
+      const profileData = {
         uid: cred.user.uid,
         email,
         name: "",
@@ -53,7 +53,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         wilaya: "",
         address: "",
         createdAt: Date.now(),
-      });
+      };
+      await setDoc(doc(db(), "users", cred.user.uid), profileData);
+      setProfile(profileData as UserProfile);
     },
     logout: async () => {
       await signOut(auth());

@@ -13,8 +13,8 @@ place orders under your uid, and read your own order history.
 ## Goals
 - Self-service signup (email + password) creating a `users/{uid}` profile.
 - Role-aware login redirect: admin -> `/admin`, customer -> `/`.
-- Logged-in customers place orders with `customerId = uid`; guests keep
-  `customerId = "guest"`.
+- Logged-in customers place orders with `customerId = "guest"` (unchanged guest
+  contract) plus a `userId = uid` field; guests have no `userId`.
 - Firestore rules allow a signed-in user to read their own orders and to
   create an order whose `customerId` equals their uid, with the same
   server-derived price/stock guarantees as guest checkout.
@@ -60,13 +60,13 @@ place orders under your uid, and read your own order history.
 - Login redirect: after successful sign-in, read `admins/{uid}`; if exists
   push `/admin`, else push `/`. Use a direct Firestore read to avoid
   waiting for the async `isAdmin` state.
-- `placeOrder(customer, items, uid?)`: when `uid` is provided, set
-  `customerId = uid`; otherwise `"guest"`. Checkout reads `useAuth().user`
+- `placeOrder(customer, items, uid?)`: always sets `customerId = "guest"`;
+  when `uid` is provided, also sets `userId = uid`. Checkout reads `useAuth().user`
   and passes `user?.uid`. Also prefill the guest form from `profile` when
   logged in (editable).
-- `getMyOrders` unchanged (filters by `customerId == uid`).
+- `getMyOrders` filters by `userId == uid`.
 - Firestore rules:
-  - `orders` read: `isAdmin() || (signedIn() && resource.data.customerId == request.auth.uid)`.
+  - `orders` read: `isAdmin() || (signedIn() && resource.data.userId == request.auth.uid)`.
   - `validOrderShape(expectedCustomerId)`: parameterise the customerId
     check; `validGuestOrder` calls it with `'guest'`; add
     `validUserOrder` calling it with `request.auth.uid` + `signedIn()`.

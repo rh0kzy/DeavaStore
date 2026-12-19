@@ -9,7 +9,7 @@ const EN_KEYS: TranslationKey[] = [
   "lang.label", "home.shopDrop", "home.ourStory", "shop.title", "shop.search",
   "shop.searchLabel", "shop.filter", "product.add", "product.buyNow", "product.loading",
   "product.notFound", "product.notFoundText", "product.back", "product.error",
-  "product.details", "cart.added", "cart.loading", "cart.error", "cart.retry",
+  "product.details", "product.view", "cart.added", "cart.loading", "cart.error", "cart.retry",
   "cart.emptySearch", "cart.noProducts", "checkout.title", "checkout.name",
   "checkout.phone", "checkout.phoneHelp", "checkout.wilaya", "checkout.delivery",
   "checkout.address", "checkout.stopdesk", "checkout.subtotal", "checkout.deliveryFee",

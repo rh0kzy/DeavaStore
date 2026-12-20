@@ -122,19 +122,15 @@ select:focus,input:focus,textarea:focus{border-color:var(--garnet2)}
 .reviews{border-top:1px solid var(--line);padding:60px 0 70px;text-align:center}
 .reviews h2{font-size:34px;margin:6px 0 8px}
 .reviews-head>p{color:var(--mute);font-size:14px;max-width:56ch;margin:0 auto}
-.reviews-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px;text-align:left}
-.review-card{display:flex;flex-direction:column;gap:14px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px}
-.review-stars{color:var(--garnet2);font-size:17px;letter-spacing:.12em;line-height:1}
-.review-stars-off{color:var(--silver)}
-.review-figure{flex:1;margin:0;display:flex;flex-direction:column;gap:14px}
-.review-quote{font-family:var(--font-serif),"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1.35;color:var(--bone)}
-.review-author{font-size:13px;display:flex;flex-direction:column;gap:1px}
-.review-author .review-name{color:var(--silver);font-weight:700}
+.reviews-grid{columns:3;column-gap:16px;margin-top:30px;text-align:left}
+.review-card{display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;break-inside:avoid;margin-bottom:16px}
+.review-photo{display:block;width:100%;height:auto}
+.review-quote{margin:0;padding:18px 20px 20px;font-family:var(--font-serif),"Cormorant Garamond",Georgia,serif;font-size:19px;line-height:1.35;color:var(--bone)}
 @media(max-width:720px){
   .reviews{padding:44px 0 54px}
   .reviews h2{font-size:29px}
-  .reviews-grid{grid-template-columns:1fr;gap:12px;margin-top:22px}
-  .review-card{padding:20px}
+  .reviews-grid{columns:1;margin-top:22px}
+  .review-card{margin-bottom:12px}
 }
 
 .cart-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);z-index:90;background:var(--bone);color:#291119;padding:10px 18px;border-radius:99px;font-weight:700;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:menu-in .2s ease-out}
@@ -197,7 +193,7 @@ form input,form select,form textarea{width:100%}
 
 @media(max-width:1000px) and (min-width:721px){
   .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-  .reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reviews-grid{columns:2}
 }
 @media(max-width:720px){
   .bar{padding:8px 16px;min-height:60px}

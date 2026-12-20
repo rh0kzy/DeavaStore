@@ -41,6 +41,7 @@ export default function Checkout() {
     <main className="wrap panel center">
       <h1 className="script" style={{ fontSize: 48 }}>{t("checkout.thanks")}</h1>
       <p className="muted">{t("checkout.received")}</p>
+      <p className="muted">{t("checkout.support")}</p>
       <p className="order-number">{t("checkout.number")}: <strong>#{done.slice(0, 8)}</strong></p>
       <Link className="btn" href="/shop" style={{ marginTop: 16 }}>{t("checkout.keep")}</Link>
     </main>

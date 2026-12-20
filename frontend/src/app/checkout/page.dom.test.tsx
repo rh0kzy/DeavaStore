@@ -97,7 +97,9 @@ describe("checkout cart", () => {
     fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "0550123456" } });
     fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Alger" } });
     fireEvent.submit(document.querySelector("form")!);
-    await waitFor(() => expect(screen.getByText(/order has been received/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/order has been received successfully/i)).toBeTruthy());
+    expect(screen.getByText(/thank you for shopping with deava store/i)).toBeTruthy();
+    expect(screen.getByText(/we appreciate your support/i)).toBeTruthy();
     expect(mocks.placeOrder).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Amina", wilaya: expect.any(String) }), cartItems, undefined,
     );

@@ -14,7 +14,7 @@ const EN_KEYS: TranslationKey[] = [
   "checkout.phone", "checkout.phoneHelp", "checkout.wilaya", "checkout.delivery",
   "checkout.address", "checkout.stopdesk", "checkout.subtotal", "checkout.deliveryFee",
   "checkout.total", "checkout.place", "checkout.placing", "checkout.stockError",
-  "checkout.empty", "checkout.continue", "checkout.thanks", "checkout.received",
+  "checkout.empty", "checkout.continue", "checkout.thanks", "checkout.received", "checkout.support",
   "checkout.number", "checkout.keep", "orders.title", "orders.loading", "orders.login",
   "orders.session", "orders.empty", "orders.none", "footer.copy", "footer.contact",
 ];

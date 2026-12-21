@@ -1,6 +1,6 @@
 import type { DeliveryMethod } from "./delivery";
 
-export type Category = "Hair accessories" | "Keychains" | "Bags" | "Necklaces" | "Piercings" | "Belts" | "Fake tattoos";
+export type Category = "Hair accessories" | "Keychains" | "Bags" | "Necklaces" | "Bracelets" | "Piercings" | "Belts" | "Fake tattoos";
 
 export interface Product {
   id: string;

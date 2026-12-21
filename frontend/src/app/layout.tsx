@@ -29,7 +29,7 @@ const pinyon = Pinyon_Script({
   variable: "--font-script",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://deavastore.vercel.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://deava.store";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

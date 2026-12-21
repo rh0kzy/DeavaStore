@@ -4,7 +4,7 @@ Next.js (App Router, React 19, TypeScript) storefront connected to Firebase, wit
 
 ## Setup
 
-1. Copy `.env.example` to `.env.local` and fill in the Firebase web app config and the Cloudinary config (already set in Vercel).
+1. Copy `.env.example` to `.env.local` and fill in the Firebase web app config and the Cloudinary config (already set in Vercel). `NEXT_PUBLIC_SITE_URL` defaults to `https://deava.store` in production.
 2. `npm ci`
 3. `npm run dev` (http://localhost:3000)
 

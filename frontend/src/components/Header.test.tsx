@@ -45,13 +45,14 @@ beforeEach(() => {
 });
 
 describe("desktop navigation", () => {
-  it("shows shopping links and the cart for visitors without any account links", () => {
+  it("shows shopping links, cart and an admin login icon for visitors", () => {
     const { container } = render(<Header />);
     const desktop = container.querySelector(".desktop-nav")!;
     expect(screen.getAllByLabelText("Shop").length).toBeGreaterThan(0);
     expect(desktop.querySelector("a[href='/'], a[href='/shop']")).not.toBeNull();
     expect(screen.getAllByLabelText(/Cart, 2 items/).some(el => el.getAttribute("href") === "/checkout")).toBe(true);
-    expect(container.querySelector("a[href='/login']")).toBeNull();
+    const adminLogin = screen.getByLabelText("Admin login");
+    expect(adminLogin.getAttribute("href")).toBe("/login");
     expect(container.querySelector("a[href='/signup']")).toBeNull();
     expect(container.querySelector("a[href='/orders']")).toBeNull();
     expect(container.querySelector("a[href='/settings']")).toBeNull();
@@ -69,21 +70,24 @@ describe("contact and categories navigation", () => {
 });
 
 describe("mobile menu", () => {
-  it("keeps only shopping links for visitors, with no account links", () => {
+  it("keeps shopping links in the nav and an admin login icon in the footer", () => {
     const { container } = render(<Header />);
     fireEvent.click(container.querySelector<HTMLButtonElement>(".menu-toggle")!);
     const sheet = container.querySelector(".mobile-menu")!;
-    const hrefs = Array.from(sheet.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/shop");
-    expect(hrefs).toContain("/shop#categories");
-    expect(hrefs).toContain("/contact");
-    expect(hrefs).toContain("/checkout");
-    expect(hrefs).not.toContain("/orders");
-    expect(hrefs).not.toContain("/settings");
-    expect(hrefs).not.toContain("/admin");
-    expect(hrefs).not.toContain("/login");
-    expect(hrefs).not.toContain("/signup");
-    expect(sheet.querySelector("a.login-mini")).toBeNull();
+    const navHrefs = Array.from(sheet.querySelectorAll("nav a")).map((a) => a.getAttribute("href"));
+    expect(navHrefs).toContain("/shop");
+    expect(navHrefs).toContain("/shop#categories");
+    expect(navHrefs).toContain("/contact");
+    expect(navHrefs).toContain("/checkout");
+    expect(navHrefs).not.toContain("/orders");
+    expect(navHrefs).not.toContain("/settings");
+    expect(navHrefs).not.toContain("/admin");
+    expect(navHrefs).not.toContain("/login");
+    expect(navHrefs).not.toContain("/signup");
+    const login = sheet.querySelector<HTMLAnchorElement>("a.login-mini");
+    expect(login).not.toBeNull();
+    expect(login!.getAttribute("href")).toBe("/login");
+    expect(login!.getAttribute("aria-label")).toBe("Admin login");
     expect(Array.from(sheet.querySelectorAll("button")).some((b) => b.textContent === "Log out")).toBe(false);
   });
 

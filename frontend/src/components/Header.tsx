@@ -95,7 +95,16 @@ export default function Header() {
             </Link>
             <LanguageSwitcher />
             {isAdmin && <Link href="/admin" className="nav-icon" aria-label={t("nav.admin")} title={t("nav.admin")}>{t("nav.admin")}</Link>}
-            {user && <button onClick={() => logout()}>{t("nav.logout")}</button>}
+            {user ? (
+              <button onClick={() => logout()}>{t("nav.logout")}</button>
+            ) : (
+              <Link href="/login" className="nav-icon" aria-label={t("nav.adminLogin")} title={t("nav.adminLogin")}>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="3.5" />
+                  <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+                </svg>
+              </Link>
+            )}
             <Link href="/checkout" className="nav-icon" aria-label={t("nav.cart", { count })} title="Cart">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
                 <path d="M4 7h16l-1.3 13H5.3L4 7z" />
@@ -131,7 +140,7 @@ export default function Header() {
             <span>{t("home.tagline")}</span>
             <div className="mobile-menu-foot-actions">
               <LanguageSwitcher />
-              {user && (
+              {user ? (
                 <button type="button" className="login-mini" aria-label={t("nav.logout")} title={t("nav.logout")} onClick={() => { logout(); setOpen(false); }}>
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -139,6 +148,13 @@ export default function Header() {
                     <line x1="21" y1="12" x2="9" y2="12" />
                   </svg>
                 </button>
+              ) : (
+                <Link href="/login" className="login-mini" aria-label={t("nav.adminLogin")} title={t("nav.adminLogin")} onClick={() => setOpen(false)}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="3.5" />
+                    <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+                  </svg>
+                </Link>
               )}
             </div>
           </div>

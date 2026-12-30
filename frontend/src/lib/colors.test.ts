@@ -1,11 +1,58 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_COLORS,
-  formatColors,
+  COLOR_PALETTE,
+  colorLabel,
   normalizeHex,
-  parseColors,
+  paletteColor,
+  paletteSelection,
   readColors,
 } from "@/lib/colors";
+
+describe("COLOR_PALETTE", () => {
+  it("offers twelve distinct valid colors", () => {
+    expect(COLOR_PALETTE).toHaveLength(12);
+    expect(new Set(COLOR_PALETTE.map(c => c.name)).size).toBe(12);
+    expect(new Set(COLOR_PALETTE.map(c => c.hex)).size).toBe(12);
+    for (const color of COLOR_PALETTE) {
+      expect(normalizeHex(color.hex)).toBe(color.hex);
+      expect(color.nameFr.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("paletteColor", () => {
+  it("matches English and French names case-insensitively", () => {
+    expect(paletteColor("black")?.name).toBe("Black");
+    expect(paletteColor("Noir")?.name).toBe("Black");
+    expect(paletteColor(" BORDEAUX ")?.name).toBe("Burgundy");
+  });
+
+  it("returns undefined for unknown colors", () => {
+    expect(paletteColor("Neon")).toBeUndefined();
+  });
+});
+
+describe("colorLabel", () => {
+  it("returns localized labels for palette colors", () => {
+    expect(colorLabel("en", "Black")).toBe("Black");
+    expect(colorLabel("fr", "Black")).toBe("Noir");
+    expect(colorLabel("fr", "Noir")).toBe("Noir");
+  });
+
+  it("falls back to the stored name for unknown legacy colors", () => {
+    expect(colorLabel("fr", "Custom shade")).toBe("Custom shade");
+  });
+});
+
+describe("paletteSelection", () => {
+  it("returns selected colors in palette order with hex values", () => {
+    expect(paletteSelection(["Silver", "Noir", "Silver"])).toEqual([
+      { name: "Black", hex: "#111111" },
+      { name: "Silver", hex: "#c0c0c0" },
+    ]);
+    expect(paletteSelection([])).toEqual([]);
+  });
+});
 
 describe("normalizeHex", () => {
   it("normalizes 3- and 6-digit hex values to lowercase #rrggbb", () => {
@@ -19,54 +66,6 @@ describe("normalizeHex", () => {
     expect(normalizeHex("#12")).toBeNull();
     expect(normalizeHex("#gggggg")).toBeNull();
     expect(normalizeHex("#1234567")).toBeNull();
-  });
-});
-
-describe("parseColors", () => {
-  it("returns no colors for empty or blank input", () => {
-    expect(parseColors("")).toEqual({ colors: [] });
-    expect(parseColors("  \n \n")).toEqual({ colors: [] });
-  });
-
-  it("parses names with optional hex swatches", () => {
-    expect(parseColors("Black #111111\nAntique Silver\n  Dark  Red   #ABC ")).toEqual({
-      colors: [
-        { name: "Black", hex: "#111111" },
-        { name: "Antique Silver" },
-        { name: "Dark  Red", hex: "#aabbcc" },
-      ],
-    });
-  });
-
-  it("rejects an invalid hex token", () => {
-    expect(parseColors("Black #12").error).toBe("hexInvalid");
-  });
-
-  it("rejects a hex-only line with no name", () => {
-    expect(parseColors("#111111").error).toBe("nameRequired");
-  });
-
-  it("rejects a name longer than 40 characters", () => {
-    expect(parseColors("x".repeat(41)).error).toBe("nameTooLong");
-    expect(parseColors("x".repeat(40)).colors[0].name).toHaveLength(40);
-  });
-
-  it("rejects duplicates regardless of case", () => {
-    expect(parseColors("Black\nblack").error).toBe("duplicate");
-  });
-
-  it("caps the number of colors", () => {
-    const lines = Array.from({ length: MAX_COLORS + 1 }, (_, i) => `Color ${i}`).join("\n");
-    expect(parseColors(lines).error).toBe("tooMany");
-  });
-});
-
-describe("formatColors", () => {
-  it("round-trips parsed colors", () => {
-    const text = "Black #111111\nIvory";
-    expect(formatColors(parseColors(text).colors)).toBe(text);
-    expect(formatColors(undefined)).toBe("");
-    expect(formatColors([])).toBe("");
   });
 });
 

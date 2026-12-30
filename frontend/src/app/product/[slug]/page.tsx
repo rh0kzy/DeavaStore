@@ -8,6 +8,7 @@ import { productImageUrl } from "@/lib/productImages";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { stockLevel } from "@/lib/stock";
+import { colorLabel } from "@/lib/colors";
 import type { Product } from "@/lib/types";
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -16,7 +17,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [failed, setFailed] = useState(false);
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
   const { add } = useCart();
-  const { t, tc, tp } = useLanguage();
+  const { t, tc, tp, lang } = useLanguage();
   const router = useRouter();
 
   useEffect(() => {
@@ -80,7 +81,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                   aria-pressed={selectedColor === c.name}
                   onClick={() => setSelectedColor(c.name)}>
                   <span className="color-swatch" style={c.hex ? { background: c.hex } : undefined} aria-hidden="true" />
-                  {c.name}
+                  {colorLabel(lang, c.name)}
                 </button>
               ))}
             </div>

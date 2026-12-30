@@ -24,6 +24,7 @@ const EN_KEYS: TranslationKey[] = [
   "settings.errorWeak", "settings.errorMismatch", "settings.errorSame", "settings.loginRequired",
   "admin.settingsTitle", "admin.deleteOrderConfirm", "admin.deleteOrderLabel", "admin.couldNotDeleteOrder",
   "login.adminOnly", "login.adminHint",
+  "admin.colorsAvailable", "admin.colorsHint", "admin.colorsRequired",
 ];
 
 describe("i18n dictionary", () => {

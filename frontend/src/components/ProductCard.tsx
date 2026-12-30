@@ -6,12 +6,13 @@ import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { stockLevel } from "@/lib/stock";
+import { colorLabel } from "@/lib/colors";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
-  const { t, tc, tp } = useLanguage();
+  const { t, tc, tp, lang } = useLanguage();
   const router = useRouter();
   const p = tp(product);
   const outOfStock = stockLevel(p.stock) === "out";
@@ -33,7 +34,7 @@ export default function ProductCard({ product }: { product: Product }) {
       {hasColors && (
         <div className="card-colors">
           {p.colors!.map(c => (
-            <span key={c.name} className="card-color" title={c.name}
+            <span key={c.name} className="card-color" title={colorLabel(lang, c.name)}
               style={c.hex ? { background: c.hex } : undefined} />
           ))}
         </div>

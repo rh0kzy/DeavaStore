@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { categoryLabel, translate, type Lang, type TranslationKey } from "@/lib/i18n";
+import { categoryLabel, translate, type Lang } from "@/lib/i18n";
 import { CATEGORIES } from "@/lib/categories";
-import { formatColors, parseColors, type ColorParseError } from "@/lib/colors";
+import { COLOR_PALETTE, colorLabel, paletteColor, paletteSelection } from "@/lib/colors";
 import { deleteProduct, formatPrice, getAllProducts, saveProduct, slugify } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { stockLabel, stockLevel } from "@/lib/stock";
@@ -20,7 +20,8 @@ type FormState = {
   tag: string;
   description: string;
   specs: string;
-  colors: string;
+  colorsEnabled: boolean;
+  colors: string[];
   stock: string;
   active: boolean;
   imageUrls: string[];
@@ -28,18 +29,13 @@ type FormState = {
 
 const EMPTY_FORM: FormState = {
   name: "", slug: "", category: CATEGORIES[0], price: "", oldPrice: "", tag: "",
-  description: "", specs: "", colors: "", stock: "0", active: true, imageUrls: [],
-};
-
-const COLOR_ERROR_KEYS: Record<ColorParseError, TranslationKey> = {
-  nameRequired: "admin.colorNameRequired",
-  nameTooLong: "admin.colorNameTooLong",
-  hexInvalid: "admin.colorHexInvalid",
-  duplicate: "admin.colorDuplicate",
-  tooMany: "admin.colorsTooMany",
+  description: "", specs: "", colorsEnabled: false, colors: [], stock: "0", active: true, imageUrls: [],
 };
 
 function formFromProduct(p: Product): FormState {
+  const paletteNames = (p.colors ?? [])
+    .map(c => paletteColor(c.name)?.name)
+    .filter((name): name is string => Boolean(name));
   return {
     name: p.name,
     slug: p.slug,
@@ -49,7 +45,8 @@ function formFromProduct(p: Product): FormState {
     tag: p.tag ?? "",
     description: p.description,
     specs: p.specs.join("\n"),
-    colors: formatColors(p.colors),
+    colorsEnabled: paletteNames.length > 0,
+    colors: COLOR_PALETTE.filter(c => paletteNames.includes(c.name)).map(c => c.name),
     stock: String(p.stock),
     active: p.active,
     imageUrls: [...p.imageUrls],
@@ -195,8 +192,8 @@ function ProductManager() {
     if (!Number.isFinite(price) || price < 0) { setError(t("admin.priceInvalid")); return; }
     if (oldPrice !== undefined && (!Number.isFinite(oldPrice) || oldPrice < 0)) { setError(t("admin.oldPriceInvalid")); return; }
     if (!Number.isInteger(stock) || stock < 0) { setError(t("admin.stockInvalid")); return; }
-    const parsedColors = parseColors(form.colors);
-    if (parsedColors.error) { setError(t(COLOR_ERROR_KEYS[parsedColors.error])); return; }
+    const chosenColors = form.colorsEnabled ? paletteSelection(form.colors) : [];
+    if (form.colorsEnabled && chosenColors.length === 0) { setError(t("admin.colorsRequired")); return; }
     // Check before uploading: a duplicate slug would collide with another product's Firestore doc.
     if (products.some(p => p.slug === slug && p.slug !== editingSlug)) {
       setError(t("admin.slugCollision", { slug }));
@@ -225,7 +222,7 @@ function ProductManager() {
         tag: form.tag.trim() || undefined,
         description: form.description.trim(),
         specs: form.specs.split("\n").map(s => s.trim()).filter(Boolean),
-        colors: parsedColors.colors.length ? parsedColors.colors : undefined,
+        colors: chosenColors.length ? chosenColors : undefined,
         imageUrls,
         stock,
         active: form.active,
@@ -337,10 +334,37 @@ function ProductManager() {
             <textarea id="product-specs" rows={4} value={form.specs} placeholder={t("admin.specsPlaceholder")}
               onChange={e => setForm(prev => ({ ...prev, specs: e.target.value }))} />
 
-            <label htmlFor="product-colors">{t("admin.colors")}</label>
-            <textarea id="product-colors" rows={3} value={form.colors} placeholder={t("admin.colorsPlaceholder")}
-              onChange={e => setForm(prev => ({ ...prev, colors: e.target.value }))} />
-            <p className="muted admin-field-note">{t("admin.colorsHint")}</p>
+            <label htmlFor="product-colors-enabled" className="admin-checkbox">
+              <input id="product-colors-enabled" type="checkbox" checked={form.colorsEnabled}
+                onChange={e => setForm(prev => ({
+                  ...prev,
+                  colorsEnabled: e.target.checked,
+                  colors: e.target.checked ? prev.colors : [],
+                }))} />
+              {t("admin.colorsAvailable")}
+            </label>
+            {form.colorsEnabled && (
+              <>
+                <p className="muted admin-field-note">{t("admin.colorsHint")}</p>
+                <div className="color-palette" role="group" aria-label={t("admin.colorsAvailable")}>
+                  {COLOR_PALETTE.map(color => {
+                    const label = colorLabel(lang, color.name);
+                    const selected = form.colors.includes(color.name);
+                    return (
+                      <button key={color.name} type="button" className="palette-color"
+                        style={{ background: color.hex }}
+                        aria-label={label} title={label} aria-pressed={selected}
+                        onClick={() => setForm(prev => ({
+                          ...prev,
+                          colors: selected
+                            ? prev.colors.filter(n => n !== color.name)
+                            : COLOR_PALETTE.filter(c => prev.colors.includes(c.name) || c.name === color.name).map(c => c.name),
+                        }))} />
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </fieldset>
 
           <fieldset className="admin-fieldset">

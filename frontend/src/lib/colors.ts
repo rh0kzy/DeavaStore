@@ -1,16 +1,27 @@
 import type { ProductColor } from "./types";
 
-/** Maximum number of colors a single product may offer. */
-export const MAX_COLORS = 20;
-/** Maximum length of a color name. */
-export const MAX_COLOR_NAME_LENGTH = 40;
-
-export type ColorParseError = "nameRequired" | "nameTooLong" | "hexInvalid" | "duplicate" | "tooMany";
-
-export interface ParseColorsResult {
-  colors: ProductColor[];
-  error?: ColorParseError;
+export interface PaletteColor {
+  /** Canonical (English) name stored on products, carts and orders. */
+  name: string;
+  nameFr: string;
+  hex: string;
 }
+
+/** Preset colors the admin can enable on a product. */
+export const COLOR_PALETTE: PaletteColor[] = [
+  { name: "Black", nameFr: "Noir", hex: "#111111" },
+  { name: "White", nameFr: "Blanc", hex: "#f4f1ea" },
+  { name: "Ivory", nameFr: "Ivoire", hex: "#e9dfcc" },
+  { name: "Silver", nameFr: "Argent", hex: "#c0c0c0" },
+  { name: "Gold", nameFr: "Or", hex: "#d4af37" },
+  { name: "Grey", nameFr: "Gris", hex: "#7a7a7a" },
+  { name: "Red", nameFr: "Rouge", hex: "#b3261e" },
+  { name: "Burgundy", nameFr: "Bordeaux", hex: "#6d1f2c" },
+  { name: "Pink", nameFr: "Rose", hex: "#e8a0b4" },
+  { name: "Lilac", nameFr: "Lilas", hex: "#b79fd0" },
+  { name: "Blue", nameFr: "Bleu", hex: "#3b5b8c" },
+  { name: "Green", nameFr: "Vert", hex: "#3f6f4e" },
+];
 
 /** Normalize a `#rgb` or `#rrggbb` string to lowercase `#rrggbb`; null when invalid. */
 export function normalizeHex(raw: string): string | null {
@@ -21,39 +32,6 @@ export function normalizeHex(raw: string): string | null {
     ? digits.split("").map(digit => digit + digit).join("")
     : digits;
   return "#" + full;
-}
-
-/** Parse the admin "one color per line" textarea (`Name` or `Name #hex`). */
-export function parseColors(text: string): ParseColorsResult {
-  const colors: ProductColor[] = [];
-  const seen = new Set<string>();
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    let name = line;
-    let hex: string | undefined;
-    const parts = line.split(/\s+/);
-    const last = parts[parts.length - 1];
-    if (last.startsWith("#")) {
-      const normalized = normalizeHex(last);
-      if (!normalized) return { colors, error: "hexInvalid" };
-      hex = normalized;
-      name = line.slice(0, line.length - last.length).trim();
-    }
-    if (!name) return { colors, error: "nameRequired" };
-    if (name.length > MAX_COLOR_NAME_LENGTH) return { colors, error: "nameTooLong" };
-    const key = name.toLowerCase();
-    if (seen.has(key)) return { colors, error: "duplicate" };
-    if (colors.length >= MAX_COLORS) return { colors, error: "tooMany" };
-    seen.add(key);
-    colors.push(hex ? { name, hex } : { name });
-  }
-  return { colors };
-}
-
-/** Render saved colors back into the admin textarea format. */
-export function formatColors(colors?: ProductColor[]): string {
-  return (colors ?? []).map(color => (color.hex ? `${color.name} ${color.hex}` : color.name)).join("\n");
 }
 
 /** Read the stored Firestore `colors` field defensively. */
@@ -71,4 +49,29 @@ export function readColors(value: unknown): ProductColor[] | undefined {
     colors.push(hex ? { name, hex } : { name });
   }
   return colors.length ? colors : undefined;
+}
+
+/** Match a palette entry by its English or French name (case-insensitive). */
+export function paletteColor(name: string): PaletteColor | undefined {
+  const key = name.trim().toLowerCase();
+  return COLOR_PALETTE.find(c => c.name.toLowerCase() === key || c.nameFr.toLowerCase() === key);
+}
+
+/** Localized display label for a color stored on a product, cart line or order. */
+export function colorLabel(lang: "en" | "fr", name: string): string {
+  const color = paletteColor(name);
+  if (!color) return name;
+  return lang === "fr" ? color.nameFr : color.name;
+}
+
+/** Resolve selected color names (canonical or French) to stored product colors, in palette order. */
+export function paletteSelection(names: string[]): ProductColor[] {
+  const wanted = new Set<string>();
+  for (const raw of names) {
+    const match = paletteColor(raw);
+    wanted.add(match ? match.name : raw);
+  }
+  return COLOR_PALETTE
+    .filter(color => wanted.has(color.name))
+    .map(color => ({ name: color.name, hex: color.hex }));
 }

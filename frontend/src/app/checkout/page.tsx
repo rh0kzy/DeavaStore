@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cartTotals, useCart } from "@/context/CartContext";
 import { cartLineKey } from "@/lib/cart";
+import { colorLabel } from "@/lib/colors";
 import type { CartItem } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { placeOrder } from "@/lib/orders";
@@ -16,7 +17,7 @@ const DEFAULT_WILAYA = WILAYAS.find(w => w.name === "Alger")?.name ?? WILAYAS[0]
 
 export default function Checkout() {
   const { items, subtotal, clear, setQty, remove } = useCart();
-  const { t, tp } = useLanguage();
+  const { t, tp, lang } = useLanguage();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [wilaya, setWilaya] = useState(DEFAULT_WILAYA);
@@ -109,14 +110,15 @@ export default function Checkout() {
         <ul className="cart-lines" aria-label={t("cart.itemsLabel")}>
           {items.map(i => {
             const p = tp(i.product);
-            const ariaName = i.color ? `${p.name} (${i.color})` : p.name;
+            const shownColor = i.color ? colorLabel(lang, i.color) : "";
+            const ariaName = i.color ? `${p.name} (${shownColor})` : p.name;
             return (
               <li className="cart-line" key={cartLineKey(i)}>
                 <Image className="cart-line-photo" src={productImageUrl(p)} alt={p.name} width={54} height={54} sizes="54px" loading="lazy" />
                 <div className="cart-line-info">
                   <span className="cart-line-name">
                     {p.name}
-                    {i.color && <span className="cart-line-color"> — {i.color}</span>}
+                    {i.color && <span className="cart-line-color"> — {shownColor}</span>}
                   </span>
                   <span className="cart-line-price">{formatPrice(p.price)} {t("checkout.each")}</span>
                 </div>

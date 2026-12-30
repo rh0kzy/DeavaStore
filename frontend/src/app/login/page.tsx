@@ -2,8 +2,8 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
+import { isAdmin } from "@/lib/admin";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import PasswordField from "@/components/PasswordField";
@@ -19,13 +19,12 @@ export default function Login() {
       e.preventDefault(); setError("");
       try {
         await login(email, password);
+      } catch { setError(t("login.error")); return; }
+      try {
         const uid = auth().currentUser?.uid;
-        let isAdmin = false;
-        if (uid) {
-          try { const snap = await getDoc(doc(db(), "admins", uid)); isAdmin = snap.exists(); } catch { isAdmin = false; }
-        }
-        router.push(isAdmin ? "/admin" : "/");
-      } catch { setError(t("login.error")); }
+        if (!uid) throw new Error("No signed-in user");
+        router.push((await isAdmin(uid)) ? "/admin" : "/");
+      } catch { setError(t("login.roleCheckError")); }
     }}>
       <Image src="/images/deava-logo.png" alt="Deava" width={190} height={52} style={{ display: "block", width: "min(190px,60%)", height: "auto", margin: "0 auto 18px" }} />
       <h1 className="serif center" style={{ fontSize: 38 }}>{t("login.title")}</h1>

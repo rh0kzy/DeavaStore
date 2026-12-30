@@ -48,4 +48,15 @@ describe("Login redirect by role", () => {
     fireEvent.submit(screen.getByRole("button").closest("form")!);
     await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/"));
   });
+
+  it("shows an error instead of redirecting home when the admin check fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getDoc.mockRejectedValue(new Error("permission-denied"));
+    const { container } = render(<Login />);
+    fireEvent.change(screen.getByLabelText("login.email"), { target: { value: "admin@x.com" } });
+    fireEvent.change(container.querySelector("#password")!, { target: { value: "secret" } });
+    fireEvent.submit(screen.getByRole("button").closest("form")!);
+    await vi.waitFor(() => expect(screen.getByText("login.roleCheckError")).toBeTruthy());
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
 });

@@ -5,11 +5,19 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { categoryLabel, translate, type Lang } from "@/lib/i18n";
 import { CATEGORIES } from "@/lib/categories";
-import { COLOR_PALETTE, colorLabel, paletteColor, paletteSelection } from "@/lib/colors";
+import { MAX_PRODUCT_OPTIONS } from "@/lib/options";
 import { deleteProduct, formatPrice, getAllProducts, saveProduct, slugify } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { stockLabel, stockLevel } from "@/lib/stock";
-import type { Category, Product } from "@/lib/types";
+import type { Category, Product, ProductOption } from "@/lib/types";
+
+const MAX_PRODUCT_IMAGES = 8;
+
+type OptionForm = {
+  name: string;
+  imageUrl: string;
+  file: File | null;
+};
 
 type FormState = {
   name: string;
@@ -20,8 +28,7 @@ type FormState = {
   tag: string;
   description: string;
   specs: string;
-  colorsEnabled: boolean;
-  colors: string[];
+  options: OptionForm[];
   stock: string;
   active: boolean;
   imageUrls: string[];
@@ -29,13 +36,10 @@ type FormState = {
 
 const EMPTY_FORM: FormState = {
   name: "", slug: "", category: CATEGORIES[0], price: "", oldPrice: "", tag: "",
-  description: "", specs: "", colorsEnabled: false, colors: [], stock: "0", active: true, imageUrls: [],
+  description: "", specs: "", options: [], stock: "0", active: true, imageUrls: [],
 };
 
 function formFromProduct(p: Product): FormState {
-  const paletteNames = (p.colors ?? [])
-    .map(c => paletteColor(c.name)?.name)
-    .filter((name): name is string => Boolean(name));
   return {
     name: p.name,
     slug: p.slug,
@@ -45,8 +49,7 @@ function formFromProduct(p: Product): FormState {
     tag: p.tag ?? "",
     description: p.description,
     specs: p.specs.join("\n"),
-    colorsEnabled: paletteNames.length > 0,
-    colors: COLOR_PALETTE.filter(c => paletteNames.includes(c.name)).map(c => c.name),
+    options: (p.options ?? []).map(option => ({ name: option.name, imageUrl: option.imageUrl, file: null })),
     stock: String(p.stock),
     active: p.active,
     imageUrls: [...p.imageUrls],
@@ -125,7 +128,7 @@ function ProductManager() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [slugEdited, setSlugEdited] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
@@ -162,7 +165,7 @@ function ProductManager() {
     setForm(EMPTY_FORM);
     setEditingSlug(null);
     setSlugEdited(false);
-    setFile(null);
+    setFiles([]);
     setShowForm(false);
   };
 
@@ -170,7 +173,7 @@ function ProductManager() {
     setForm(formFromProduct(p));
     setEditingSlug(p.slug);
     setSlugEdited(true); // keep the doc id stable while editing an existing product
-    setFile(null);
+    setFiles([]);
     setError("");
     setNotice("");
     setShowForm(true);
@@ -192,8 +195,23 @@ function ProductManager() {
     if (!Number.isFinite(price) || price < 0) { setError(t("admin.priceInvalid")); return; }
     if (oldPrice !== undefined && (!Number.isFinite(oldPrice) || oldPrice < 0)) { setError(t("admin.oldPriceInvalid")); return; }
     if (!Number.isInteger(stock) || stock < 0) { setError(t("admin.stockInvalid")); return; }
-    const chosenColors = form.colorsEnabled ? paletteSelection(form.colors) : [];
-    if (form.colorsEnabled && chosenColors.length === 0) { setError(t("admin.colorsRequired")); return; }
+    if (form.options.length > MAX_PRODUCT_OPTIONS) {
+      setError(t("admin.tooManyOptions", { max: MAX_PRODUCT_OPTIONS }));
+      return;
+    }
+    const optionNames = new Set<string>();
+    const optionDrafts = form.options.map(option => ({ ...option, name: option.name.trim() }));
+    for (const option of optionDrafts) {
+      if (!option.name) { setError(t("admin.optionNameRequired")); return; }
+      const key = option.name.toLowerCase();
+      if (optionNames.has(key)) { setError(t("admin.optionNameDuplicate")); return; }
+      optionNames.add(key);
+      if (!option.imageUrl && !option.file) { setError(t("admin.optionPhotoRequired")); return; }
+    }
+    if (form.imageUrls.length + files.length > MAX_PRODUCT_IMAGES) {
+      setError(t("admin.tooManyImages", { max: MAX_PRODUCT_IMAGES }));
+      return;
+    }
     // Check before uploading: a duplicate slug would collide with another product's Firestore doc.
     if (products.some(p => p.slug === slug && p.slug !== editingSlug)) {
       setError(t("admin.slugCollision", { slug }));
@@ -202,16 +220,28 @@ function ProductManager() {
 
     setBusy(true);
     try {
-      let imageUrls = form.imageUrls;
-      if (file) {
-        try {
-          if (!user) throw new Error(t("admin.imageRequired"));
-          const idToken = await user.getIdToken();
-          const url = await uploadToCloudinary(file, idToken, lang);
-          imageUrls = [url, ...imageUrls.filter(u => u !== url)];
-        } catch (err) {
-          throw new Error(t("admin.uploadFailed", { error: message(err, lang) }));
+      let imageUrls = [...form.imageUrls];
+      const uploadedOptions: ProductOption[] = [];
+      let idToken: string | null = null;
+      const requireToken = async () => {
+        if (idToken) return idToken;
+        if (!user) throw new Error(t("admin.imageRequired"));
+        idToken = await user.getIdToken();
+        return idToken;
+      };
+      try {
+        for (const selected of files) {
+          const url = await uploadToCloudinary(selected, await requireToken(), lang);
+          if (!imageUrls.includes(url)) imageUrls = [...imageUrls, url];
         }
+        for (const option of optionDrafts) {
+          const imageUrl = option.file
+            ? await uploadToCloudinary(option.file, await requireToken(), lang)
+            : option.imageUrl;
+          uploadedOptions.push({ name: option.name, imageUrl });
+        }
+      } catch (err) {
+        throw new Error(t("admin.uploadFailed", { error: message(err, lang) }));
       }
       const previous = editingSlug ? products.find(p => p.slug === editingSlug) : undefined;
       await saveProduct({
@@ -222,7 +252,7 @@ function ProductManager() {
         tag: form.tag.trim() || undefined,
         description: form.description.trim(),
         specs: form.specs.split("\n").map(s => s.trim()).filter(Boolean),
-        colors: chosenColors.length ? chosenColors : undefined,
+        options: uploadedOptions.length ? uploadedOptions : undefined,
         imageUrls,
         stock,
         active: form.active,
@@ -334,36 +364,45 @@ function ProductManager() {
             <textarea id="product-specs" rows={4} value={form.specs} placeholder={t("admin.specsPlaceholder")}
               onChange={e => setForm(prev => ({ ...prev, specs: e.target.value }))} />
 
-            <label htmlFor="product-colors-enabled" className="admin-checkbox">
-              <input id="product-colors-enabled" type="checkbox" checked={form.colorsEnabled}
-                onChange={e => setForm(prev => ({
-                  ...prev,
-                  colorsEnabled: e.target.checked,
-                  colors: e.target.checked ? prev.colors : [],
-                }))} />
-              {t("admin.colorsAvailable")}
-            </label>
-            {form.colorsEnabled && (
-              <>
-                <p className="muted admin-field-note">{t("admin.colorsHint")}</p>
-                <div className="color-palette" role="group" aria-label={t("admin.colorsAvailable")}>
-                  {COLOR_PALETTE.map(color => {
-                    const label = colorLabel(lang, color.name);
-                    const selected = form.colors.includes(color.name);
-                    return (
-                      <button key={color.name} type="button" className="palette-color"
-                        style={{ background: color.hex }}
-                        aria-label={label} title={label} aria-pressed={selected}
-                        onClick={() => setForm(prev => ({
-                          ...prev,
-                          colors: selected
-                            ? prev.colors.filter(n => n !== color.name)
-                            : COLOR_PALETTE.filter(c => prev.colors.includes(c.name) || c.name === color.name).map(c => c.name),
-                        }))} />
-                    );
-                  })}
+          </fieldset>
+
+          <fieldset className="admin-fieldset">
+            <legend>{t("admin.options")}</legend>
+            <p className="muted admin-field-note">{t("admin.optionsHint", { max: MAX_PRODUCT_OPTIONS })}</p>
+            {form.options.map((option, index) => (
+              <div className="admin-option-row" key={index}>
+                <div className="admin-option-photo">
+                  {option.imageUrl
+                    ? <img className="admin-option-thumb" src={option.imageUrl} alt="" loading="lazy" />
+                    : <span className="admin-option-empty">{t("admin.optionPhoto")}</span>}
                 </div>
-              </>
+                <div className="admin-option-fields">
+                  <label htmlFor={`option-name-${index}`}>{t("admin.optionName", { number: index + 1 })}</label>
+                  <input id={`option-name-${index}`} value={option.name} autoComplete="off"
+                    onChange={e => setForm(prev => ({
+                      ...prev,
+                      options: prev.options.map((o, i) => i === index ? { ...o, name: e.target.value } : o),
+                    }))} />
+                  <label htmlFor={`option-image-${index}`}>{t("admin.optionPhoto")}</label>
+                  <input id={`option-image-${index}`} type="file" accept="image/jpeg,image/png,image/webp"
+                    onChange={e => setForm(prev => ({
+                      ...prev,
+                      options: prev.options.map((o, i) => i === index ? { ...o, file: e.target.files?.[0] ?? null } : o),
+                    }))} />
+                  {option.file && <p className="muted admin-field-note">{option.file.name}</p>}
+                </div>
+                <button type="button" className="btn ghost admin-btn-sm"
+                  aria-label={t("admin.removeOption", { number: index + 1 })}
+                  onClick={() => setForm(prev => ({ ...prev, options: prev.options.filter((_, i) => i !== index) }))}>
+                  {t("admin.removeOptionShort")}
+                </button>
+              </div>
+            ))}
+            {form.options.length < MAX_PRODUCT_OPTIONS && (
+              <button type="button" className="btn ghost admin-btn-sm"
+                onClick={() => setForm(prev => ({ ...prev, options: [...prev.options, { name: "", imageUrl: "", file: null }] }))}>
+                {t("admin.addOption")}
+              </button>
             )}
           </fieldset>
 
@@ -375,9 +414,42 @@ function ProductManager() {
               {t("admin.active")}
             </label>
             <label htmlFor="product-image">{t("admin.productImage")}</label>
-            <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp"
-              onChange={e => setFile(e.target.files?.[0] ?? null)} />
-            {form.imageUrls.length > 0 && <p className="muted admin-field-note">{t("admin.existingImages", { count: form.imageUrls.length })}</p>}
+            <input id="product-image" type="file" accept="image/jpeg,image/png,image/webp" multiple
+              onChange={e => setFiles(Array.from(e.target.files ?? []))} />
+            <p className="muted admin-field-note">{t("admin.productImageHint")}</p>
+            {form.imageUrls.length > 0 && (
+              <>
+                <p className="muted admin-field-note">{t("admin.existingImages", { count: form.imageUrls.length })}</p>
+                <div className="admin-image-grid">
+                  {form.imageUrls.map((url, index) => (
+                    <div className="admin-image-item" key={`${url}-${index}`}>
+                      <img className="admin-image-thumb" src={url} alt="" loading="lazy" />
+                      {index === 0 && (
+                        <span className="admin-image-main" title={t("admin.mainImage")} aria-label={t("admin.mainImage")}>★</span>
+                      )}
+                      <button type="button" className="admin-image-remove"
+                        aria-label={t("admin.removeImage", { index: index + 1 })}
+                        onClick={() => setForm(prev => ({
+                          ...prev,
+                          imageUrls: prev.imageUrls.filter((_, i) => i !== index),
+                        }))}>×</button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {files.length > 0 && (
+              <ul className="admin-pending-files" aria-label={t("admin.newImages")}>
+                {files.map((selected, index) => (
+                  <li key={`${selected.name}-${index}`}>
+                    <span>{selected.name}</span>
+                    <button type="button" className="admin-image-remove"
+                      aria-label={t("admin.removeNewImage", { index: index + 1 })}
+                      onClick={() => setFiles(prev => prev.filter((_, i) => i !== index))}>×</button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </fieldset>
 
           <div className="admin-editor-actions">
@@ -435,6 +507,8 @@ function ProductManager() {
                           {stockLabel(p.stock)}
                         </span>
                         <span>{categoryLabel(lang, p.category)}</span>
+                        {p.options?.length ? <span>{t("admin.optionCount", { count: p.options.length })}</span> : null}
+                        {p.imageUrls.length > 1 ? <span>{t("admin.photoCount", { count: p.imageUrls.length })}</span> : null}
                         <span className={"admin-active" + (p.active ? "" : " hidden")}>{p.active ? t("admin.activeBadge") : t("admin.hidden")}</span>
                       </div>
                     </div>

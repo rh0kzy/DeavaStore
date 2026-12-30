@@ -83,11 +83,11 @@ describe("product page buy now", () => {
     expect(container.textContent).not.toMatch(/low stock|left|in stock/i);
   });
 
-  it("requires a color choice for colored products and passes it to the cart", async () => {
-    current = { ...make(5), colors: [{ name: "Black", hex: "#111111" }, { name: "Silver", hex: "#c0c0c0" }] };
+  it("requires an option choice for option products and passes it to the cart", async () => {
+    current = { ...make(5), options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }, { name: "Silver", imageUrl: "https://example.test/silver.jpg" }] };
     renderPage();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Silver Choker" })).toBeTruthy());
-    expect(screen.getByText("Choose a color")).toBeTruthy();
+    expect(screen.getByText("Choose an option")).toBeTruthy();
     expect((screen.getByText("Add to cart") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByText("Buy now") as HTMLButtonElement).disabled).toBe(true);
 

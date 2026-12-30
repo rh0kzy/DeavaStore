@@ -49,31 +49,34 @@ describe("productDocument", () => {
     expect(doc).toMatchObject({ slug: "collier-grenat", price: 4500, stock: 3, createdAt: 1000, updatedAt: 1000 });
   });
   it("keeps optional fields when provided", () => {
-    const doc = productDocument({ ...base, oldPrice: 6000, tag: "New", colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }] }, 2000);
+    const doc = productDocument({
+      ...base, oldPrice: 6000, tag: "New",
+      options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }, { name: "Large", imageUrl: "https://example.test/large.jpg" }],
+    }, 2000);
     expect(doc).toMatchObject({
       oldPrice: 6000,
       tag: "New",
-      colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }],
+      options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }, { name: "Large", imageUrl: "https://example.test/large.jpg" }],
     });
   });
-  it("omits empty colors", () => {
-    expect(productDocument({ ...base, colors: [] }, 1000)).not.toHaveProperty("colors");
+  it("omits empty options", () => {
+    expect(productDocument({ ...base, options: [] }, 1000)).not.toHaveProperty("options");
   });
 });
 
 describe("subscribeAllProducts", () => {
-  it("maps Firestore docs including inactive products and colors", () => {
+  it("maps Firestore docs including inactive products and options", () => {
     const unsub = vi.fn();
     const onChange = vi.fn();
     onSnapshotMock.mockImplementation((_ref: unknown, next: (snap: unknown) => void) => {
       next({ docs: [
-        { id: "p1", data: () => ({ name: "Collier", slug: "collier", category: "Necklaces", price: 1500, stock: 3, active: false, colors: [{ name: "Black", hex: "#111111" }] }) },
+        { id: "p1", data: () => ({ name: "Collier", slug: "collier", category: "Necklaces", price: 1500, stock: 3, active: false, options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }] }) },
       ] });
       return unsub;
     });
     const result = subscribeAllProducts(onChange);
     expect(onChange).toHaveBeenCalledWith([
-      expect.objectContaining({ id: "p1", name: "Collier", stock: 3, active: false, colors: [{ name: "Black", hex: "#111111" }] }),
+      expect.objectContaining({ id: "p1", name: "Collier", stock: 3, active: false, options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }] }),
     ]);
     expect(result).toBe(unsub);
   });

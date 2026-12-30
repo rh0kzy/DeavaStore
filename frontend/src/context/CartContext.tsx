@@ -4,9 +4,9 @@ import type { CartItem, Product } from "@/lib/types";
 
 type CartCtx = {
   items: CartItem[];
-  add: (product: Product, qty?: number, color?: string) => void;
-  setQty: (productId: string, qty: number, color?: string) => void;
-  remove: (productId: string, color?: string) => void;
+  add: (product: Product, qty?: number, option?: string) => void;
+  setQty: (productId: string, qty: number, option?: string) => void;
+  remove: (productId: string, option?: string) => void;
   clear: () => void;
   subtotal: number;
   count: number;
@@ -35,15 +35,15 @@ function readStoredCart(): CartItem[] {
     return parsed.filter(i =>
       i && i.product && typeof i.product.id === "string" &&
       Number.isFinite(i.qty) && i.qty > 0 &&
-      (i.color === undefined || typeof i.color === "string"),
+      (i.option === undefined || typeof i.option === "string"),
     );
   } catch {
     return [];
   }
 }
 
-function sameLine(item: CartItem, productId: string, color?: string): boolean {
-  return item.product.id === productId && (item.color ?? "") === (color ?? "");
+function sameLine(item: CartItem, productId: string, option?: string): boolean {
+  return item.product.id === productId && (item.option ?? "") === (option ?? "");
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -83,27 +83,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value: CartCtx = {
     items,
     toast,
-    add: (product, qty = 1, color) => setItems(prev => {
-      const lineColor = color || undefined;
-      const found = prev.find(i => sameLine(i, product.id, lineColor));
+    add: (product, qty = 1, option) => setItems(prev => {
+      const lineOption = option || undefined;
+      const found = prev.find(i => sameLine(i, product.id, lineOption));
       const max = Number.isFinite(product.stock) ? product.stock : Infinity;
       if (found && found.qty >= max) return prev;
       flash("Added to your cart");
       return found
-        ? prev.map(i => sameLine(i, product.id, lineColor)
+        ? prev.map(i => sameLine(i, product.id, lineOption)
           ? { ...i, product, qty: Math.min(i.qty + qty, max) }
           : i)
         : [...prev, {
           product,
           qty: Math.min(qty, max),
-          ...(lineColor ? { color: lineColor } : {}),
+          ...(lineOption ? { option: lineOption } : {}),
         }];
     }),
-    setQty: (productId, qty, color) => setItems(prev => prev.map(i => sameLine(i, productId, color) ? {
+    setQty: (productId, qty, option) => setItems(prev => prev.map(i => sameLine(i, productId, option) ? {
       ...i,
       qty: Math.max(0, Math.min(qty, Number.isFinite(i.product.stock) ? i.product.stock : qty)),
     } : i).filter(i => i.qty > 0)),
-    remove: (productId, color) => setItems(prev => prev.filter(i => !sameLine(i, productId, color))),
+    remove: (productId, option) => setItems(prev => prev.filter(i => !sameLine(i, productId, option))),
     clear: () => setItems([]),
     subtotal: cartTotals(items).subtotal,
     count: items.reduce((s, i) => s + i.qty, 0),

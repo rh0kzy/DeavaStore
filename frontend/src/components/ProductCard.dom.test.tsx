@@ -71,11 +71,11 @@ describe("ProductCard", () => {
     expect((screen.getByRole("button", { name: "Add Silver Choker to cart" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("shows color swatches and sends colored products to the product page to choose", () => {
-    render(<ProductCard product={{ ...product, colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }] }} />);
-    expect(screen.getByTitle("Black").getAttribute("style")).toContain("rgb(17, 17, 17)");
+  it("shows option thumbnails and sends option products to the product page to choose", () => {
+    render(<ProductCard product={{ ...product, options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }, { name: "Silver", imageUrl: "https://example.test/silver.jpg" }] }} />);
+    expect(screen.getByTitle("Black")).toBeTruthy();
     expect(screen.getByTitle("Silver")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Choose a color for Silver Choker" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose an option for Silver Choker" }));
     expect(mocks.push).toHaveBeenCalledWith("/product/silver-choker");
     expect(mocks.add).not.toHaveBeenCalled();
   });

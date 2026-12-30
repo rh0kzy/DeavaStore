@@ -9,8 +9,8 @@ const EN_KEYS: TranslationKey[] = [
   "lang.label", "home.shopDrop", "home.ourStory", "shop.title", "shop.search",
   "shop.searchLabel", "shop.filter", "product.add", "product.buyNow", "product.loading",
   "product.notFound", "product.notFoundText", "product.back", "product.error",
-  "product.details", "product.view", "product.outOfStock", "product.color",
-  "product.chooseColor", "product.chooseColorLabel",
+  "product.details", "product.view", "product.outOfStock", "product.optionsLabel",
+  "product.chooseOption", "product.chooseOptionLabel",
   "cart.added", "cart.loading", "cart.error", "cart.retry",
   "cart.emptySearch", "cart.noProducts", "checkout.title", "checkout.name",
   "checkout.phone", "checkout.phoneHelp", "checkout.wilaya", "checkout.delivery",
@@ -24,8 +24,11 @@ const EN_KEYS: TranslationKey[] = [
   "settings.errorWeak", "settings.errorMismatch", "settings.errorSame", "settings.loginRequired",
   "admin.settingsTitle", "admin.deleteOrderConfirm", "admin.deleteOrderLabel", "admin.couldNotDeleteOrder",
   "login.adminOnly", "login.adminHint",
-  "admin.colorsAvailable", "admin.colorsHint", "admin.colorsRequired",
-  "nav.adminLogin",
+  "nav.adminLogin", "admin.productImageHint", "admin.mainImage", "admin.removeImage",
+  "admin.tooManyImages", "product.galleryLabel", "product.viewPhoto",
+  "admin.options", "admin.addOption", "admin.removeOption", "admin.optionName",
+  "admin.optionNameRequired", "admin.optionNameDuplicate", "admin.optionPhotoRequired",
+  "admin.tooManyOptions",
 ];
 
 describe("i18n dictionary", () => {

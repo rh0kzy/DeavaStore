@@ -35,8 +35,9 @@ export function buildOrderNotificationEmail(order: Order, siteUrl: string): Orde
   const subject = `New order #${shortId} — ${formatDa(order.total)}`;
 
   const itemLines = items.map(item => {
-    const color = item.color ? ` (${item.color})` : "";
-    return `${item.name}${color} × ${item.qty} — ${formatDa(item.price * item.qty)}`;
+    const option = item.option ?? item.color;
+    const label = option ? ` (${option})` : "";
+    return `${item.name}${label} × ${item.qty} — ${formatDa(item.price * item.qty)}`;
   });
 
   const text = [
@@ -60,8 +61,9 @@ export function buildOrderNotificationEmail(order: Order, siteUrl: string): Orde
   ].join("\n");
 
   const htmlItems = items.map(item => {
-    const color = item.color ? ` <span style="color:#6c3a4b">(${escapeHtml(item.color)})</span>` : "";
-    return `<li>${escapeHtml(item.name)}${color} × ${escapeHtml(String(item.qty))} — ${escapeHtml(formatDa(item.price * item.qty))}</li>`;
+    const option = item.option ?? item.color;
+    const label = option ? ` <span style="color:#6c3a4b">(${escapeHtml(option)})</span>` : "";
+    return `<li>${escapeHtml(item.name)}${label} × ${escapeHtml(String(item.qty))} — ${escapeHtml(formatDa(item.price * item.qty))}</li>`;
   }).join("");
 
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#241a20;line-height:1.5;max-width:560px">

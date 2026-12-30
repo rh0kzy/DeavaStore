@@ -25,10 +25,10 @@ describe("cartTotals", () => {
 });
 
 describe("cartLineKey", () => {
-  it("separates colors of the same product and tolerates a missing color", () => {
+  it("separates options of the same product and tolerates a missing option", () => {
     const base = item(1000, 1);
     expect(cartLineKey({ product: { id: "p" } as Product })).toBe("p::");
-    expect(cartLineKey({ product: { id: "p" } as Product, color: "Black" })).toBe("p::Black");
-    expect(cartLineKey({ ...base, color: "Silver" })).not.toBe(cartLineKey(base));
+    expect(cartLineKey({ product: { id: "p" } as Product, option: "Black" })).toBe("p::Black");
+    expect(cartLineKey({ ...base, option: "Silver" })).not.toBe(cartLineKey(base));
   });
 });

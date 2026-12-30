@@ -6,17 +6,16 @@ import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { stockLevel } from "@/lib/stock";
-import { colorLabel } from "@/lib/colors";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
-  const { t, tc, tp, lang } = useLanguage();
+  const { t, tc, tp } = useLanguage();
   const router = useRouter();
   const p = tp(product);
   const outOfStock = stockLevel(p.stock) === "out";
-  const hasColors = Boolean(p.colors?.length);
+  const hasOptions = Boolean(p.options?.length);
   return (
     <article className="card">
       <div className="ph">
@@ -25,17 +24,18 @@ export default function ProductCard({ product }: { product: Product }) {
         </Link>
         {p.tag && <span className="tag">{p.tag}</span>}
         <button className="add" type="button"
-          aria-label={hasColors ? t("product.chooseColorLabel", { name: p.name }) : t("cart.addLabel", { name: p.name })}
+          aria-label={hasOptions ? t("product.chooseOptionLabel", { name: p.name }) : t("cart.addLabel", { name: p.name })}
           disabled={outOfStock}
-          onClick={() => { if (hasColors) router.push("/product/" + p.slug); else add(p); }}>+</button>
+          onClick={() => { if (hasOptions) router.push("/product/" + p.slug); else add(p); }}>+</button>
       </div>
       <h3 className="serif">{p.name}</h3>
       <div className="price">{formatPrice(p.price)}{p.oldPrice ? <s>{formatPrice(p.oldPrice)}</s> : null}</div>
-      {hasColors && (
-        <div className="card-colors">
-          {p.colors!.map(c => (
-            <span key={c.name} className="card-color" title={colorLabel(lang, c.name)}
-              style={c.hex ? { background: c.hex } : undefined} />
+      {hasOptions && (
+        <div className="card-options">
+          {p.options!.map(option => (
+            <span key={option.name} className="card-option" title={option.name}>
+              <Image src={option.imageUrl} alt="" width={20} height={20} sizes="20px" />
+            </span>
           ))}
         </div>
       )}

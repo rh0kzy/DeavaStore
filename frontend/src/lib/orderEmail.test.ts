@@ -7,7 +7,7 @@ const order: Order = {
   customerId: "guest",
   customer: { name: "Amina <b>", phone: "0550123456" },
   items: [
-    { productId: "p1", name: "Silver Choker", price: 1500, qty: 1, color: "Black" },
+    { productId: "p1", name: "Silver Choker", price: 1500, qty: 1, option: "Black" },
     { productId: "p2", name: "Garnet Locket", price: 2400, qty: 2 },
   ],
   subtotal: 6300,

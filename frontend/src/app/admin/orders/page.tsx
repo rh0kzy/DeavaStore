@@ -5,7 +5,6 @@ import StatusPill from "@/components/StatusPill";
 import { useLanguage } from "@/context/LanguageContext";
 import { deleteOrder, setOrderStatus, subscribeAllOrders } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
-import { colorLabel } from "@/lib/colors";
 import type { Order, OrderStatus } from "@/lib/types";
 import { statusLabel } from "@/lib/i18n";
 
@@ -200,12 +199,15 @@ function OrdersDashboard() {
                                 </div>
                                 <div>
                                   <p className="admin-detail-label">{t("admin.items")}</p>
-                                  {o.items.map(i => (
-                                    <div className="admin-detail-line" key={`${i.productId}::${i.color ?? ""}`}>
-                                      <span>{i.name}{i.color ? ` — ${colorLabel(lang, i.color)}` : ""} × {i.qty}</span>
-                                      <span>{formatPrice(i.price * i.qty)}</span>
-                                    </div>
-                                  ))}
+                                  {o.items.map(i => {
+                                    const selected = i.option ?? i.color;
+                                    return (
+                                      <div className="admin-detail-line" key={`${i.productId}::${selected ?? ""}`}>
+                                        <span>{i.name}{selected ? ` — ${selected}` : ""} × {i.qty}</span>
+                                        <span>{formatPrice(i.price * i.qty)}</span>
+                                      </div>
+                                    );
+                                  })}
                                   <div className="admin-detail-line">
                                     <span>{t("admin.subtotal")}</span><span>{formatPrice(o.subtotal)}</span>
                                   </div>

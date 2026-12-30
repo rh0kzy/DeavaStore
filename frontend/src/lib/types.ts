@@ -2,9 +2,9 @@ import type { DeliveryMethod } from "./delivery";
 
 export type Category = "Hair accessories" | "Keychains" | "Bags" | "Necklaces" | "Bracelets" | "Piercings" | "Belts" | "Fake tattoos";
 
-export interface ProductColor {
+export interface ProductOption {
   name: string;
-  hex?: string;
+  imageUrl: string;
 }
 
 export interface Product {
@@ -20,7 +20,7 @@ export interface Product {
   imageUrls: string[];
   stock: number;
   active: boolean;
-  colors?: ProductColor[];
+  options?: ProductOption[];
   createdAt?: number;
   // Optional French variants. The English fields remain authoritative; the
   // UI falls back to them when a French field is absent or empty.
@@ -50,7 +50,7 @@ export interface GuestCustomer {
 
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
 
-export interface OrderItem { productId: string; name: string; price: number; qty: number; color?: string; }
+export interface OrderItem { productId: string; name: string; price: number; qty: number; option?: string; color?: string; }
 
 export interface Order {
   id: string;
@@ -69,4 +69,4 @@ export interface Order {
   updatedAt: number;
 }
 
-export interface CartItem { product: Product; qty: number; color?: string; }
+export interface CartItem { product: Product; qty: number; option?: string; }

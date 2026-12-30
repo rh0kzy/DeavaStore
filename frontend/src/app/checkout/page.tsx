@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { cartTotals, useCart } from "@/context/CartContext";
 import { cartLineKey } from "@/lib/cart";
-import { colorLabel } from "@/lib/colors";
 import type { CartItem } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { placeOrder } from "@/lib/orders";
@@ -18,7 +17,7 @@ const DEFAULT_WILAYA = WILAYAS.find(w => w.name === "Alger")?.name ?? WILAYAS[0]
 
 export default function Checkout() {
   const { items, subtotal, clear, setQty, remove } = useCart();
-  const { t, tp, lang } = useLanguage();
+  const { t, tp } = useLanguage();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [wilaya, setWilaya] = useState(DEFAULT_WILAYA);
@@ -112,28 +111,28 @@ export default function Checkout() {
         <ul className="cart-lines" aria-label={t("cart.itemsLabel")}>
           {items.map(i => {
             const p = tp(i.product);
-            const shownColor = i.color ? colorLabel(lang, i.color) : "";
-            const ariaName = i.color ? `${p.name} (${shownColor})` : p.name;
+            const shownOption = i.option ?? "";
+            const ariaName = i.option ? `${p.name} (${shownOption})` : p.name;
             return (
               <li className="cart-line" key={cartLineKey(i)}>
                 <Image className="cart-line-photo" src={productImageUrl(p)} alt={p.name} width={54} height={54} sizes="54px" loading="lazy" />
                 <div className="cart-line-info">
                   <span className="cart-line-name">
                     {p.name}
-                    {i.color && <span className="cart-line-color"> — {shownColor}</span>}
+                    {i.option && <span className="cart-line-option"> — {shownOption}</span>}
                   </span>
                   <span className="cart-line-price">{formatPrice(p.price)} {t("checkout.each")}</span>
                 </div>
                 <div className="qty-stepper" role="group" aria-label={t("cart.quantity", { name: ariaName })}>
                   <button type="button" aria-label={t("cart.decrease", { name: ariaName })}
-                    disabled={i.qty <= 1} onClick={() => i.color ? setQty(i.product.id, i.qty - 1, i.color) : setQty(i.product.id, i.qty - 1)}>−</button>
+                    disabled={i.qty <= 1} onClick={() => i.option ? setQty(i.product.id, i.qty - 1, i.option) : setQty(i.product.id, i.qty - 1)}>−</button>
                   <span aria-live="polite">{i.qty}</span>
                   <button type="button" aria-label={t("cart.increase", { name: ariaName })}
-                    disabled={i.qty >= i.product.stock} onClick={() => i.color ? setQty(i.product.id, i.qty + 1, i.color) : setQty(i.product.id, i.qty + 1)}>+</button>
+                    disabled={i.qty >= i.product.stock} onClick={() => i.option ? setQty(i.product.id, i.qty + 1, i.option) : setQty(i.product.id, i.qty + 1)}>+</button>
                 </div>
                 <span className="cart-line-total">{formatPrice(p.price * i.qty)}</span>
                 <button type="button" className="cart-line-remove" aria-label={t("cart.remove", { name: ariaName })}
-                  onClick={() => i.color ? remove(i.product.id, i.color) : remove(i.product.id)}>{t("cart.removeShort")}</button>
+                  onClick={() => i.option ? remove(i.product.id, i.option) : remove(i.product.id)}>{t("cart.removeShort")}</button>
               </li>
             );
           })}

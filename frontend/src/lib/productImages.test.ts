@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackImageFor, productImageUrl, LOCAL_PRODUCT_IMAGES } from "./productImages";
+import { fallbackImageFor, productImageUrl, productImageUrls, LOCAL_PRODUCT_IMAGES } from "./productImages";
 import type { Product } from "./types";
 
 function makeProduct(slug: string, name: string, imageUrls: string[] = []): Product {
@@ -59,5 +59,16 @@ describe("productImageUrl", () => {
 
   it("falls back to a local photo when imageUrls is empty", () => {
     expect(productImageUrl(makeProduct("black-bag", "Bag"))).toBe("/images/black-bag.jpg");
+  });
+});
+
+describe("productImageUrls", () => {
+  it("returns every stored photo in order", () => {
+    const urls = ["https://example.test/one.jpg", "https://example.test/two.jpg"];
+    expect(productImageUrls(makeProduct("black-bag", "Bag", urls))).toEqual(urls);
+  });
+
+  it("returns the single local fallback when no photo is stored", () => {
+    expect(productImageUrls(makeProduct("black-bag", "Bag"))).toEqual(["/images/black-bag.jpg"]);
   });
 });

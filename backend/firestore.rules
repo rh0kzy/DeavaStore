@@ -23,7 +23,7 @@ service cloud.firestore {
     //
     // Firestore rules have no list map/all/sum, so order lines are validated
     // by fixed index (0..3). The client aggregates duplicate cart lines per
-    // product + color, so a product may appear on several lines when colors
+    // product + option, so a product may appear on several lines when options
     // differ; orderedQty totals all of its lines.
     //
     // `stockOrderId` on a product points to the order created in the same
@@ -56,7 +56,7 @@ service cloud.firestore {
     /** A single well-formed order line. */
     function validItem(item) {
       return item is map
-        && item.keys().hasOnly(['productId', 'name', 'price', 'qty', 'color'])
+        && item.keys().hasOnly(['productId', 'name', 'price', 'qty', 'option'])
         && item.productId is string
         && item.name is string
         && item.name.size() > 0
@@ -66,8 +66,8 @@ service cloud.firestore {
         && item.qty is int
         && item.qty >= 1
         && item.qty <= 100
-        && (!('color' in item)
-          || (item.color is string && item.color.size() > 0 && item.color.size() <= 40));
+        && (!('option' in item)
+          || (item.option is string && item.option.size() > 0 && item.option.size() <= 60));
     }
 
     /** Line price and name must equal the stored product's values. */
@@ -96,7 +96,7 @@ service cloud.firestore {
     /** True when index i is beyond the list, or its product was decremented
      *  by THIS order in the same transaction. The product update rule then
      *  verifies the exact amount (the total ordered quantity for that product,
-     *  summing all its color lines). */
+     *  summing all its option lines). */
     function stockOkAt(items, i, orderId) {
       return i >= items.size() || (
         getAfter(productRef(items[i].productId)).data.stockOrderId == orderId

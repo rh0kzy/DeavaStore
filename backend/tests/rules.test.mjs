@@ -33,8 +33,8 @@ const order = (items, subtotal, delivery, total, phone = "0555123456", customerI
   deliveryMethod: "domicile", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
 });
 
-const item = (productId = "p", price = 1000, qty = 1, name = "Test necklace", color = undefined) =>
-  ({ productId, name, price, qty, ...(color !== undefined ? { color } : {}) });
+const item = (productId = "p", price = 1000, qty = 1, name = "Test necklace", option = undefined) =>
+  ({ productId, name, price, qty, ...(option !== undefined ? { option } : {}) });
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
@@ -195,7 +195,7 @@ test("unserved wilaya is rejected", async () => {
   ]));
 });
 
-test("duplicate colored product lines with a mismatched stock decrement are rejected", async () => {
+test("duplicate option lines with a mismatched stock decrement are rejected", async () => {
   await assertFails(guestTx([
     setOrder("dupes", order([
       item("p", 1000, 1, "Test necklace", "Black"),
@@ -221,44 +221,44 @@ test("two-item order decrements both products correctly", async () => {
   ]));
 });
 
-test("same product in two colors is accepted when stock decrements by the total quantity", async () => {
+test("same product with two options is accepted when stock decrements by the total quantity", async () => {
   await testEnv.withSecurityRulesDisabled(async ctx => {
     await ctx.firestore().doc("products/p").update({ stock: 10 });
   });
   await assertSucceeds(guestTx([
-    setOrder("two-colors", order([
+    setOrder("two-options", order([
       item("p", 1000, 1, "Test necklace", "Black"),
       item("p", 1000, 2, "Test necklace", "Silver"),
     ], 3000, 400, 3400)),
-    decStock("p", 7, "two-colors"),
+    decStock("p", 7, "two-options"),
   ]));
 });
 
-test("order line with a non-string color is rejected", async () => {
+test("order line with a non-string option is rejected", async () => {
   await assertFails(guestTx([
-    setOrder("bad-color-type", order([
-      { ...item(), color: 42 },
+    setOrder("bad-option-type", order([
+      { ...item(), option: 42 },
     ], 1000, 400, 1400)),
-    decStock("p", 9, "bad-color-type"),
+    decStock("p", 9, "bad-option-type"),
   ]));
 });
 
-test("order line with an empty or too-long color is rejected", async () => {
+test("order line with an empty or too-long option is rejected", async () => {
   await assertFails(guestTx([
-    setOrder("empty-color", order([
-      { ...item(), color: "" },
+    setOrder("empty-option", order([
+      { ...item(), option: "" },
     ], 1000, 400, 1400)),
-    decStock("p", 9, "empty-color"),
+    decStock("p", 9, "empty-option"),
   ]));
   await assertFails(guestTx([
-    setOrder("long-color", order([
-      { ...item(), color: "x".repeat(41) },
+    setOrder("long-option", order([
+      { ...item(), option: "x".repeat(61) },
     ], 1000, 400, 1400)),
-    decStock("p", 9, "long-color"),
+    decStock("p", 9, "long-option"),
   ]));
 });
 
-test("four color lines across two products are accepted within the rules budget", async () => {
+test("four option lines across two products are accepted within the rules budget", async () => {
   await testEnv.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     await db.doc("products/p").update({ stock: 10 });
@@ -268,8 +268,8 @@ test("four color lines across two products are accepted within the rules budget"
     setOrder("four-lines", order([
       item("p", 1000, 1, "Test necklace", "Black"),
       item("p", 1000, 2, "Test necklace", "Silver"),
-      item("p2", 2000, 1, "Other necklace", "Black"),
-      item("p2", 2000, 1, "Other necklace", "Silver"),
+      item("p2", 2000, 1, "Other necklace", "Large"),
+      item("p2", 2000, 1, "Other necklace", "Small"),
     ], 7000, 400, 7400)),
     decStock("p", 7, "four-lines"),
     decStock("p2", 8, "four-lines"),

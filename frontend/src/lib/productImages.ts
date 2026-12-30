@@ -73,7 +73,12 @@ export function fallbackImageFor(product: Pick<Product, "id" | "slug" | "name">)
   return "/images/" + LOCAL_PRODUCT_IMAGES[stableIndex(seed)];
 }
 
+/** All product photos: Firestore imageUrls, or the local fallback as one photo. */
+export function productImageUrls(product: Product): string[] {
+  return product.imageUrls?.length ? product.imageUrls : [fallbackImageFor(product)];
+}
+
 /** Firestore photo first, local fallback second. */
 export function productImageUrl(product: Product): string {
-  return product.imageUrls?.[0] || fallbackImageFor(product);
+  return productImageUrls(product)[0];
 }

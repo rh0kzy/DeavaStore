@@ -45,17 +45,17 @@ The rules re-derive all of this server-side:
   `stopdesk`, and the fee comes from the rules-side tariff map (mirrors
   `frontend/src/lib/delivery.ts`).
 - Each item references an existing product; its `price` and `name` equal the
-  stored product, quantities are integers in 1..100, and an optional `color`
-  string is 1..40 characters. Firestore rules have no `map`/`all`/`sum` list
+  stored product, quantities are integers in 1..100, and an optional `option`
+  string is 1..60 characters. Firestore rules have no `map`/`all`/`sum` list
   operators, so validation is unrolled over fixed indexes 0..3: **an order
-  holds at most 4 lines, each color choice counting as one** (enforced in
+  holds at most 4 lines, each option choice counting as one** (enforced in
   `placeOrder()` too). The same product may appear on several lines when the
-  colors differ.
+  options differ.
 - `subtotal == sum(stored price × qty)`, `delivery == tariff`,
   `total == subtotal + delivery`.
 - Every ordered product's post-transaction stock (`getAfter`) equals old stock
   minus the total ordered quantity for that product (summed across all of its
-  color lines), and its `stockOrderId` equals the order being created.
+  option lines), and its `stockOrderId` equals the order being created.
 - A product stock write by a shopper only passes if `stockOrderId` points to an
   order created in **this** transaction (`createdAt == request.time`) whose
   items include that product and whose quantity matches the decrease. An

@@ -54,24 +54,24 @@ describe("CartProvider", () => {
     expect(api.items).toEqual([]);
   });
 
-  it("keeps one line per color and merges only the same color", () => {
-    const p = product("p1", { colors: [{ name: "Black" }, { name: "Silver" }] });
+  it("keeps one line per option and merges only the same option", () => {
+    const p = product("p1", { options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }, { name: "Silver", imageUrl: "https://example.test/silver.jpg" }] });
     renderCart();
     act(() => api.add(p, 1, "Black"));
     act(() => api.add(p, 1, "Silver"));
     act(() => api.add(p, 2, "Black"));
     expect(api.items).toHaveLength(2);
-    expect(api.items.map(i => [i.color, i.qty])).toEqual([["Black", 3], ["Silver", 1]]);
+    expect(api.items.map(i => [i.option, i.qty])).toEqual([["Black", 3], ["Silver", 1]]);
     act(() => api.setQty("p1", 4, "Silver"));
-    expect(api.items.find(i => i.color === "Silver")?.qty).toBe(4);
+    expect(api.items.find(i => i.option === "Silver")?.qty).toBe(4);
     act(() => api.setQty("p1", 0, "Silver"));
-    expect(api.items.map(i => i.color)).toEqual(["Black"]);
+    expect(api.items.map(i => i.option)).toEqual(["Black"]);
     act(() => api.remove("p1", "Black"));
     expect(api.items).toEqual([]);
   });
 
-  it("keeps a no-color line separate from a colored line of the same product", () => {
-    const p = product("p1", { colors: [{ name: "Black" }] });
+  it("keeps a no-option line separate from an option line of the same product", () => {
+    const p = product("p1", { options: [{ name: "Black", imageUrl: "https://example.test/black.jpg" }] });
     renderCart();
     act(() => api.add(p));
     act(() => api.add(p, 1, "Black"));

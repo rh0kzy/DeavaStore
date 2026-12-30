@@ -71,7 +71,7 @@ describe("checkout cart", () => {
   });
 
   it("shows the chosen color and passes it to setQty and remove", () => {
-    cartItems = [{ product, qty: 1, color: "Black" }];
+    cartItems = [{ product, qty: 1, option: "Black" }];
     render(<Checkout />);
     expect(screen.getByText(/Black/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Increase quantity of Silver Choker (Black)"));
@@ -82,7 +82,7 @@ describe("checkout cart", () => {
 
   it("blocks checkout when two color lines together exceed the product stock", async () => {
     const low = { ...product, stock: 3 };
-    cartItems = [{ product: low, qty: 2, color: "Black" }, { product: low, qty: 2, color: "Silver" }];
+    cartItems = [{ product: low, qty: 2, option: "Black" }, { product: low, qty: 2, option: "Silver" }];
     render(<Checkout />);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Amina" } });
     fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "0550123456" } });

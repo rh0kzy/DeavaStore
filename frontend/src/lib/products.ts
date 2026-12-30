@@ -12,7 +12,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "./firebase";
-import { readColors } from "./colors";
+import { readOptions } from "./options";
 import type { Product } from "./types";
 
 function toProduct(id: string, data: Record<string, unknown>): Product {
@@ -29,7 +29,7 @@ function toProduct(id: string, data: Record<string, unknown>): Product {
     imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls.map(String) : [],
     stock: Number(data.stock ?? 0),
     active: data.active !== false,
-    colors: readColors(data.colors),
+    options: readOptions(data.options),
     createdAt: Number(data.createdAt ?? 0),
     nameFr: data.nameFr ? String(data.nameFr) : undefined,
     descriptionFr: data.descriptionFr ? String(data.descriptionFr) : undefined,
@@ -81,10 +81,11 @@ export function productDocument(input: Omit<Product, "id">, now: number = Date.n
   };
   if (input.oldPrice !== undefined) data.oldPrice = input.oldPrice;
   if (input.tag !== undefined && input.tag !== "") data.tag = input.tag;
-  if (input.colors && input.colors.length > 0) {
-    data.colors = input.colors.map(color => (
-      color.hex ? { name: color.name, hex: color.hex } : { name: color.name }
-    ));
+  if (input.options && input.options.length > 0) {
+    data.options = input.options.map(option => ({
+      name: option.name,
+      imageUrl: option.imageUrl,
+    }));
   }
   // French variants are optional: only persist them when actually filled.
   if (input.nameFr !== undefined && input.nameFr !== "") data.nameFr = input.nameFr;

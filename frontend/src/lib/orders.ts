@@ -1,5 +1,5 @@
 "use client";
-import { collection, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { cartLineKey } from "./cart";
 import { deliveryFeeFor } from "./delivery";
@@ -189,4 +189,9 @@ export async function getAllOrders(): Promise<Order[]> {
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {
   await updateDoc(doc(db(), "orders", id), { status, updatedAt: serverTimestamp() });
+}
+
+/** Admin-only: permanently delete an order document (stock is not restored). */
+export async function deleteOrder(id: string): Promise<void> {
+  await deleteDoc(doc(db(), "orders", id));
 }

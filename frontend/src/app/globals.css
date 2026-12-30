@@ -200,6 +200,7 @@ form input,form select,form textarea{width:100%}
 .cart-line-remove:hover{color:#e8aab8}
 .muted{color:var(--mute)}
 .error{color:#e8aab8;font-size:13px;margin-top:6px}
+.success{color:#9fd3b0;font-size:13px;margin-top:10px}
 .center{text-align:center}
 
 @media(max-width:1000px) and (min-width:721px){
@@ -367,6 +368,7 @@ form input,form select,form textarea{width:100%}
 .admin-product-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;color:var(--mute);font-size:11px}
 .admin-product-actions{display:flex;flex-direction:column;gap:6px}
 .admin-btn-sm{padding:6px 12px;font-size:12px}
+.admin-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stock-badge{padding:2px 8px;border:1px solid var(--line);border-radius:99px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .stock-out{border-color:#8c4a55;color:#e8aab8}
 .stock-low{border-color:#8a6a4a;color:#e2bd8b}

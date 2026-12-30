@@ -321,3 +321,13 @@ test("orders with missing required fields are rejected", async () => {
     decStock("p", 9, "missing-qty"),
   ]));
 });
+
+test("customer cannot delete their own order", async () => {
+  const db = testEnv.authenticatedContext(SHOPPER_UID).firestore();
+  await assertFails(db.doc("orders/user-ok").delete());
+});
+
+test("admin can delete an order", async () => {
+  const db = testEnv.authenticatedContext(ADMIN_UID).firestore();
+  await assertSucceeds(db.doc("orders/guest-ok").delete());
+});

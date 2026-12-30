@@ -12,7 +12,7 @@ billing, so the rules are the **only** server-side authority.
   users, admins and orders (including guest checkout).
 - `firestore.indexes.json` — explicit composite-index declarations (currently
   empty: the queries are single-field equality, covered by automatic indexes).
-- `tests/rules.test.mjs` — emulator tests of the guest-checkout rules (27 cases).
+- `tests/rules.test.mjs` — emulator tests of the guest-checkout rules (29 cases).
 - `storage.rules` — product images in `products/*`.
 - `seed.mjs` — idempotent one-off catalogue import (Admin SDK).
 - `translate-products.mjs` — idempotent migration that adds the French
@@ -25,7 +25,7 @@ billing, so the rules are the **only** server-side authority.
 | `products/{id}` | anyone | admins only | admins: any field; shoppers: stock decrease tied to a new order in the same transaction | admins only |
 | `users/{uid}` | owner or admin | owner or admin | owner or admin | owner or admin |
 | `admins/{uid}` | owner only | nobody | nobody | nobody |
-| `orders/{id}` | admins only | admins, or guests under the full validation below | admins only | nobody |
+| `orders/{id}` | admins only (or owner for own order) | admins, or guests under the full validation below | admins only | admins only |
 
 ### Guest checkout (atomic transaction)
 
@@ -62,8 +62,10 @@ The rules re-derive all of this server-side:
   arbitrary decrease with no such order is denied.
 
 Consequences: customers cannot read orders (they see a confirmation in the
-checkout UI instead), cannot cancel (status is admin-only), and a client cannot
-manufacture a discount, skip the delivery fee, or take free stock.
+checkout UI instead), cannot cancel or delete (status changes and deletes are
+admin-only), and a client cannot manufacture a discount, skip the delivery fee,
+or take free stock. Deleting an order from the admin panel removes the order
+document only; product stock is not restored automatically.
 
 Admin stock changes are unrestricted (`isAdmin()`); `stockOrderId` is cleared
 by an ordinary admin product write, which resets the whole document.

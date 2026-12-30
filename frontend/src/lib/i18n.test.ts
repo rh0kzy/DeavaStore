@@ -19,6 +19,10 @@ const EN_KEYS: TranslationKey[] = [
   "checkout.empty", "checkout.continue", "checkout.thanks", "checkout.received", "checkout.support",
   "checkout.number", "checkout.keep", "orders.title", "orders.loading", "orders.login",
   "orders.session", "orders.empty", "orders.none", "footer.copy", "footer.contact",
+  "nav.settings", "settings.title", "settings.currentPassword", "settings.newPassword",
+  "settings.confirmPassword", "settings.submit", "settings.success", "settings.errorCurrent",
+  "settings.errorWeak", "settings.errorMismatch", "settings.errorSame", "settings.loginRequired",
+  "admin.settingsTitle", "admin.deleteOrderConfirm", "admin.deleteOrderLabel", "admin.couldNotDeleteOrder",
 ];
 
 describe("i18n dictionary", () => {

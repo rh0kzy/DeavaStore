@@ -19,6 +19,7 @@ const LINKS: { href: string; label: TranslationKey }[] = [
   { href: "/admin", label: "admin.overview" },
   { href: "/admin/orders", label: "admin.ordersTitle" },
   { href: "/admin/products", label: "admin.productsTitle" },
+  { href: "/admin/settings", label: "admin.settingsTitle" },
 ];
 
 const AdminAccessContext = createContext(false);

@@ -7,10 +7,11 @@ type Tx = {
   update: ReturnType<typeof vi.fn>;
 };
 
-const { tx, runTransactionMock, getDocsMock } = vi.hoisted(() => ({
+const { tx, runTransactionMock, getDocsMock, deleteDocMock } = vi.hoisted(() => ({
   tx: { get: vi.fn(), set: vi.fn(), update: vi.fn() },
   runTransactionMock: vi.fn(),
   getDocsMock: vi.fn(),
+  deleteDocMock: vi.fn(),
 }));
 
 vi.mock("@/lib/firebase", () => ({ db: () => ({}) }));
@@ -25,6 +26,7 @@ vi.mock("firebase/firestore", () => ({
   where: vi.fn((field: string, op: string, value: unknown) => ({ field, op, value })),
   query: vi.fn((ref: unknown, clause: unknown) => ({ ref, clause })),
   getDocs: getDocsMock,
+  deleteDoc: deleteDocMock,
   updateDoc: vi.fn((ref: unknown, data: unknown) => {
     updateDocSpy(ref, data);
     return Promise.resolve();
@@ -52,7 +54,7 @@ function snap(data: Record<string, unknown> | null) {
   return { exists: () => data !== null, data: () => data };
 }
 
-import { placeOrder, getMyOrders, getAllOrders, setOrderStatus } from "@/lib/orders";
+import { placeOrder, getMyOrders, getAllOrders, setOrderStatus, deleteOrder } from "@/lib/orders";
 import { updateDoc, where } from "firebase/firestore";
 
 beforeEach(() => {
@@ -61,6 +63,7 @@ beforeEach(() => {
   tx.update.mockReset();
   runTransactionMock.mockReset();
   getDocsMock.mockReset();
+  deleteDocMock.mockReset();
   updateDocSpy.mockReset();
   vi.mocked(updateDoc).mockClear();
   // default: one product in stock
@@ -198,5 +201,11 @@ describe("order reads and status updates", () => {
     expect(ref).toMatchObject({ path: "orders/order-1" });
     expect(patch).toMatchObject({ status: "shipped" });
     expect(patch.updatedAt).toEqual({ __serverTimestamp: true });
+  });
+
+  it("deleteOrder deletes the order document", async () => {
+    deleteDocMock.mockResolvedValue(undefined);
+    await deleteOrder("order-1");
+    expect(deleteDocMock).toHaveBeenCalledWith(expect.objectContaining({ path: "orders/order-1" }));
   });
 });

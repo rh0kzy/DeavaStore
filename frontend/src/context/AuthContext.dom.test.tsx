@@ -8,10 +8,14 @@ const mocks = vi.hoisted(() => ({
   signInWithEmailAndPassword: vi.fn(),
   createUserWithEmailAndPassword: vi.fn(),
   signOut: vi.fn(),
+  credential: vi.fn(),
+  reauthenticateWithCredential: vi.fn(),
+  updatePassword: vi.fn(),
   getDoc: vi.fn(),
   setDoc: vi.fn(),
   doc: vi.fn((_db: unknown, ...segments: string[]) => ({ path: segments.join("/") })),
   push: vi.fn(),
+  authState: { currentUser: null as null | { uid: string; email?: string } },
 }));
 
 vi.mock("firebase/auth", () => ({
@@ -19,6 +23,9 @@ vi.mock("firebase/auth", () => ({
   signInWithEmailAndPassword: mocks.signInWithEmailAndPassword,
   createUserWithEmailAndPassword: mocks.createUserWithEmailAndPassword,
   signOut: mocks.signOut,
+  EmailAuthProvider: { credential: mocks.credential },
+  reauthenticateWithCredential: mocks.reauthenticateWithCredential,
+  updatePassword: mocks.updatePassword,
 }));
 vi.mock("firebase/firestore", () => ({
   doc: mocks.doc,
@@ -26,7 +33,7 @@ vi.mock("firebase/firestore", () => ({
   setDoc: mocks.setDoc,
 }));
 vi.mock("@/lib/firebase", () => ({
-  auth: () => ({}),
+  auth: () => mocks.authState,
   db: () => ({}),
   firebaseConfigured: true,
 }));
@@ -46,6 +53,7 @@ function docSnap(exists: boolean, data: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.authState.currentUser = null;
   mocks.signInWithEmailAndPassword.mockResolvedValue({});
   mocks.createUserWithEmailAndPassword.mockResolvedValue({ user: { uid: "new-uid" } });
   mocks.setDoc.mockResolvedValue(undefined);
@@ -94,7 +102,7 @@ describe("AuthProvider", () => {
   it("login delegates to Firebase sign-in and logout signs out then redirects home", async () => {
     render(<AuthProvider><Probe /></AuthProvider>);
     await act(async () => { await api.login("a@b.test", "pwd"); });
-    expect(mocks.signInWithEmailAndPassword).toHaveBeenCalledWith({}, "a@b.test", "pwd");
+    expect(mocks.signInWithEmailAndPassword).toHaveBeenCalledWith(mocks.authState, "a@b.test", "pwd");
     await act(async () => { await api.logout(); });
     expect(mocks.signOut).toHaveBeenCalled();
     expect(mocks.push).toHaveBeenCalledWith("/");
@@ -104,13 +112,43 @@ describe("AuthProvider", () => {
   it("signup creates a Firebase user and writes a users/{uid} profile", async () => {
     render(<AuthProvider><Probe /></AuthProvider>);
     await act(async () => { await api.signup("new@b.test", "secret"); });
-    expect(mocks.createUserWithEmailAndPassword).toHaveBeenCalledWith({}, "new@b.test", "secret");
+    expect(mocks.createUserWithEmailAndPassword).toHaveBeenCalledWith(mocks.authState, "new@b.test", "secret");
     expect(mocks.setDoc).toHaveBeenCalled();
     const [ref, data] = mocks.setDoc.mock.calls[0];
     expect(ref.path).toBe("users/new-uid");
     expect(data).toMatchObject({ uid: "new-uid", email: "new@b.test", name: "", phone: "", wilaya: "", address: "" });
     expect(typeof data.createdAt).toBe("number");
   });
+  it("changePassword reauthenticates with the current password then updates it", async () => {
+    mocks.getDoc.mockResolvedValue(docSnap(false));
+    mocks.authState.currentUser = { uid: "u1", email: "a@b.test" };
+    mocks.credential.mockReturnValue({ providerId: "password" });
+    mocks.reauthenticateWithCredential.mockResolvedValue({});
+    mocks.updatePassword.mockResolvedValue(undefined);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await emit({ uid: "u1", email: "a@b.test" } as User);
+    await act(async () => { await api.changePassword("old-secret", "new-secret"); });
+    expect(mocks.credential).toHaveBeenCalledWith("a@b.test", "old-secret");
+    expect(mocks.reauthenticateWithCredential).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: "u1" }),
+      { providerId: "password" },
+    );
+    expect(mocks.updatePassword).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: "u1" }),
+      "new-secret",
+    );
+    expect(mocks.reauthenticateWithCredential.mock.invocationCallOrder[0])
+      .toBeLessThan(mocks.updatePassword.mock.invocationCallOrder[0]);
+  });
+
+  it("changePassword refuses when no user with an email is signed in", async () => {
+    mocks.authState.currentUser = null;
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await emit(null);
+    await expect(api.changePassword("old", "new-secret")).rejects.toThrow(/not-signed-in/);
+    expect(mocks.updatePassword).not.toHaveBeenCalled();
+  });
+
   it("throws when hooks are used without the provider", () => {
     expect(() => render(<Probe />)).toThrow(/must be used inside AuthProvider/);
   });

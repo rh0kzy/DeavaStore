@@ -135,4 +135,18 @@ describe("account-aware navigation", () => {
     expect(desktop.querySelector("a[href='/orders']")).not.toBeNull();
     expect(Array.from(desktop.querySelectorAll("button")).some((b) => b.textContent === "Log out")).toBe(true);
   });
+
+  it("shows a settings link for signed-in users on desktop and in the mobile menu", () => {
+    mocks.auth.user = { email: "c@example.com" };
+    const { container } = render(<Header />);
+    expect(container.querySelector(".desktop-nav a[href='/settings']")).not.toBeNull();
+    fireEvent.click(container.querySelector<HTMLButtonElement>(".menu-toggle")!);
+    const sheet = container.querySelector(".mobile-menu")!;
+    expect(sheet.querySelector("a[href='/settings']")).not.toBeNull();
+  });
+
+  it("hides the settings link when logged out", () => {
+    const { container } = render(<Header />);
+    expect(container.querySelector("a[href='/settings']")).toBeNull();
+  });
 });

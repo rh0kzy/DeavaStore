@@ -1,7 +1,16 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import {
+  EmailAuthProvider,
+  onAuthStateChanged,
+  reauthenticateWithCredential,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  updatePassword,
+  type User,
+} from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db, firebaseConfigured } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/types";
@@ -14,6 +23,7 @@ type AuthCtx = {
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -60,6 +70,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     logout: async () => {
       await signOut(auth());
       router.push("/");
+    },
+    changePassword: async (currentPassword, newPassword) => {
+      const current = auth().currentUser;
+      if (!current || !current.email) throw new Error("not-signed-in");
+      const credential = EmailAuthProvider.credential(current.email, currentPassword);
+      await reauthenticateWithCredential(current, credential);
+      await updatePassword(current, newPassword);
     },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

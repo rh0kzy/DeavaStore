@@ -202,13 +202,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Only admins can read orders. Guests create them with fully
-    // server-derived values; status changes are admin-only; no deletes.
+    // Only admins can read or delete orders. Guests create them with fully
+    // server-derived values; status changes and deletes are admin-only.
     match /orders/{orderId} {
       allow read: if isAdmin() || (signedIn() && resource != null && resource.data.userId == request.auth.uid);
       allow create: if isAdmin() || validGuestOrder(orderId);
       allow update: if isAdmin();
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
   }
 }

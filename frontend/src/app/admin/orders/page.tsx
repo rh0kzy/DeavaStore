@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import StatusPill from "@/components/StatusPill";
 import { useLanguage } from "@/context/LanguageContext";
-import { getAllOrders, setOrderStatus } from "@/lib/orders";
+import { deleteOrder, getAllOrders, setOrderStatus } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import type { Order, OrderStatus } from "@/lib/types";
 import { statusLabel } from "@/lib/i18n";
@@ -26,6 +26,7 @@ function OrdersDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updateError, setUpdateError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -68,6 +69,21 @@ function OrdersDashboard() {
     }
   };
 
+  const removeOrder = async (order: Order) => {
+    if (!window.confirm(t("admin.deleteOrderConfirm", { id: shortId(order.id) }))) return;
+    setDeleteError("");
+    setBusyId(order.id);
+    try {
+      await deleteOrder(order.id);
+      setOrders(prev => prev.filter(o => o.id !== order.id));
+      setExpanded(prev => (prev === order.id ? null : prev));
+    } catch (err) {
+      setDeleteError(t("admin.couldNotDeleteOrder", { id: shortId(order.id), error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") }));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const isEmpty = orders.length === 0;
 
   return (
@@ -79,6 +95,7 @@ function OrdersDashboard() {
         </div>
       )}
       {updateError && <div className="admin-alert error" role="alert">{updateError}</div>}
+      {deleteError && <div className="admin-alert error" role="alert">{deleteError}</div>}
 
       {loading ? (
         <div className="admin-state"><p className="muted">{t("admin.loadingOrders")}</p></div>
@@ -155,12 +172,17 @@ function OrdersDashboard() {
                           <td data-label={t("admin.status")}><StatusPill status={o.status} /></td>
                           <td data-label={t("admin.date")} className="muted">{formatDate(o.createdAt)}</td>
                           <td data-label={t("admin.action")} onClick={e => e.stopPropagation()}>
-                            <label className="sr-only" htmlFor={"status-" + o.id}>{t("admin.status")} #{shortId(o.id)}</label>
-                            <select id={"status-" + o.id} className="admin-status-select" value={o.status}
-                              disabled={busyId === o.id}
-                              onChange={e => void changeStatus(o, e.target.value as OrderStatus)}>
-                              {STATUSES.map(s => <option key={s} value={s}>{statusLabel(lang, s)}</option>)}
-                            </select>
+                            <div className="admin-order-actions">
+                              <label className="sr-only" htmlFor={"status-" + o.id}>{t("admin.status")} #{shortId(o.id)}</label>
+                              <select id={"status-" + o.id} className="admin-status-select" value={o.status}
+                                disabled={busyId === o.id}
+                                onChange={e => void changeStatus(o, e.target.value as OrderStatus)}>
+                                {STATUSES.map(s => <option key={s} value={s}>{statusLabel(lang, s)}</option>)}
+                              </select>
+                              <button type="button" className="btn ghost admin-btn-sm" disabled={busyId === o.id}
+                                aria-label={t("admin.deleteOrderLabel", { id: shortId(o.id) })}
+                                onClick={() => void removeOrder(o)}>{t("admin.delete")}</button>
+                            </div>
                           </td>
                         </tr>
                         {open && (

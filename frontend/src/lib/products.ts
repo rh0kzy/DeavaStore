@@ -1,5 +1,16 @@
 "use client";
-import { collection, getDocs, doc, getDoc, query, where, runTransaction, deleteDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  runTransaction,
+  where,
+  type Unsubscribe,
+} from "firebase/firestore";
 import { db } from "./firebase";
 import { readColors } from "./colors";
 import type { Product } from "./types";
@@ -36,6 +47,16 @@ export async function getProducts(): Promise<Product[]> {
 export async function getAllProducts(): Promise<Product[]> {
   const snap = await getDocs(collection(db(), "products"));
   return snap.docs.map(d => toProduct(d.id, d.data() as Record<string, unknown>));
+}
+
+/** Live admin listing of every product, including inactive ones. */
+export function subscribeAllProducts(
+  onChange: (products: Product[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(collection(db(), "products"), snap => {
+    onChange(snap.docs.map(d => toProduct(d.id, d.data() as Record<string, unknown>)));
+  }, error => onError?.(error as Error));
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

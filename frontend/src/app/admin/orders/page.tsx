@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import StatusPill from "@/components/StatusPill";
 import { useLanguage } from "@/context/LanguageContext";
-import { deleteOrder, getAllOrders, setOrderStatus } from "@/lib/orders";
+import { deleteOrder, setOrderStatus, subscribeAllOrders } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import { colorLabel } from "@/lib/colors";
 import type { Order, OrderStatus } from "@/lib/types";
@@ -39,12 +39,12 @@ function OrdersDashboard() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    getAllOrders()
-      .then(list => { if (!cancelled) { setOrders(list); setLoading(false); } })
-      .catch(err => {
-        if (!cancelled) { setError(t("admin.couldNotLoadOrders", { error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") })); setLoading(false); }
-      });
-    return () => { cancelled = true; };
+    const unsubscribe = subscribeAllOrders(list => {
+      if (!cancelled) { setOrders(list); setLoading(false); }
+    }, err => {
+      if (!cancelled) { setError(t("admin.couldNotLoadOrders", { error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") })); setLoading(false); }
+    });
+    return () => { cancelled = true; unsubscribe(); };
   }, [allowed, attempt, t]);
 
   const visible = useMemo(() => {

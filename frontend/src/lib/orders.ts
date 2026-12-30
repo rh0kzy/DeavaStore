@@ -1,5 +1,15 @@
 "use client";
-import { collection, deleteDoc, doc, getDocs, runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteField,
+  doc,
+  getDocs,
+  onSnapshot,
+  runTransaction,
+  serverTimestamp,
+  updateDoc,
+  type Unsubscribe,
+} from "firebase/firestore";
 import { db } from "./firebase";
 import { cartLineKey } from "./cart";
 import { deliveryFeeFor } from "./delivery";
@@ -175,7 +185,47 @@ export async function setOrderStatus(id: string, status: OrderStatus): Promise<v
   await updateDoc(doc(db(), "orders", id), { status, updatedAt: serverTimestamp() });
 }
 
-/** Admin-only: permanently delete an order document (stock is not restored). */
+/**
+ * Admin-only: permanently delete an order and restore the ordered quantities
+ * to the stock of each product (clearing the old stockOrderId marker).
+ */
 export async function deleteOrder(id: string): Promise<void> {
-  await deleteDoc(doc(db(), "orders", id));
+  await runTransaction(db(), async tx => {
+    const orderRef = doc(db(), "orders", id);
+    const snap = await tx.get(orderRef);
+    if (!snap.exists()) return;
+    const data = snap.data() as { items?: { productId?: unknown; qty?: unknown }[] } | undefined;
+
+    const qtyById: Record<string, number> = Object.create(null);
+    for (const item of data?.items ?? []) {
+      if (!item || typeof item.productId !== "string") continue;
+      const qty = Number(item.qty);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      qtyById[item.productId] = (qtyById[item.productId] ?? 0) + qty;
+    }
+    const productIds = Object.keys(qtyById);
+    const productRefs = productIds.map(productId => doc(db(), "products", productId));
+    // Read every product before any write, as transactions require.
+    const productSnaps = await Promise.all(productRefs.map(ref => tx.get(ref)));
+
+    tx.delete(orderRef);
+    productSnaps.forEach((productSnap, index) => {
+      if (!productSnap.exists()) return;
+      const current = Number(productSnap.data()?.stock ?? 0);
+      const stock = (Number.isFinite(current) ? current : 0) + qtyById[productIds[index]];
+      tx.update(productRefs[index], { stock, stockOrderId: deleteField() });
+    });
+  });
+}
+
+/** Live admin listing of orders, sorted newest first. */
+export function subscribeAllOrders(
+  onChange: (orders: Order[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(collection(db(), "orders"), snap => {
+    onChange(snap.docs
+      .map(d => ({ id: d.id, ...d.data() } as Order))
+      .sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt)));
+  }, error => onError?.(error as Error));
 }

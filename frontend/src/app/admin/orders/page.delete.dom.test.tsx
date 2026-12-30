@@ -5,7 +5,7 @@ import { translate, type TranslationKey } from "@/lib/i18n";
 import type { Order } from "@/lib/types";
 
 const mocks = vi.hoisted(() => ({
-  getAllOrders: vi.fn(),
+  subscribeAllOrders: vi.fn(),
   setOrderStatus: vi.fn(),
   deleteOrder: vi.fn(),
 }));
@@ -20,7 +20,7 @@ vi.mock("@/components/AdminShell", () => ({
   useAdminAccess: () => true,
 }));
 vi.mock("@/lib/orders", () => ({
-  getAllOrders: mocks.getAllOrders,
+  subscribeAllOrders: mocks.subscribeAllOrders,
   setOrderStatus: mocks.setOrderStatus,
   deleteOrder: mocks.deleteOrder,
 }));
@@ -47,7 +47,10 @@ const order: Order = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.getAllOrders.mockResolvedValue([order]);
+  mocks.subscribeAllOrders.mockImplementation((callback: (orders: Order[]) => void) => {
+    callback([order]);
+    return () => {};
+  });
   mocks.deleteOrder.mockResolvedValue(undefined);
 });
 
@@ -62,7 +65,7 @@ describe("admin order deletion", () => {
     await renderOrders();
     fireEvent.click(screen.getByRole("button", { name: "Delete order #order-12" }));
     await waitFor(() => expect(mocks.deleteOrder).toHaveBeenCalledWith("order-12345678"));
-    expect(confirmSpy).toHaveBeenCalledWith("Delete order #order-12? This cannot be undone.");
+    expect(confirmSpy).toHaveBeenCalledWith("Delete order #order-12? Product stock will be restored. This cannot be undone.");
     await waitFor(() => expect(screen.queryByText("Amina")).toBeNull());
     expect(screen.getByText("No orders yet")).toBeTruthy();
   });

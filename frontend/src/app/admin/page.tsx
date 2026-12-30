@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import StatusPill from "@/components/StatusPill";
 import { useLanguage } from "@/context/LanguageContext";
-import { getAllOrders } from "@/lib/orders";
-import { formatPrice, getAllProducts } from "@/lib/products";
+import { subscribeAllOrders } from "@/lib/orders";
+import { formatPrice, subscribeAllProducts } from "@/lib/products";
 import { stockLevel } from "@/lib/stock";
 import type { Order, Product } from "@/lib/types";
 
@@ -27,12 +27,15 @@ function Dashboard() {
     if (!allowed) return;
     let cancelled = false;
     setError("");
-    Promise.all([getAllOrders(), getAllProducts()])
-      .then(([orders, products]) => { if (!cancelled) setData({ orders, products }); })
-      .catch(err => {
-        if (!cancelled) setError(t("admin.couldNotLoadDashboard", { error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") }));
-      });
-    return () => { cancelled = true; };
+    let orders: Order[] | null = null;
+    let products: Product[] | null = null;
+    const publish = () => { if (!cancelled && orders && products) setData({ orders, products }); };
+    const fail = (err: unknown) => {
+      if (!cancelled) setError(t("admin.couldNotLoadDashboard", { error: err instanceof Error ? err.message : t("admin.pleaseTryAgain") }));
+    };
+    const unsubOrders = subscribeAllOrders(list => { orders = list; publish(); }, fail);
+    const unsubProducts = subscribeAllProducts(list => { products = list; publish(); }, fail);
+    return () => { cancelled = true; unsubOrders(); unsubProducts(); };
   }, [allowed, attempt, t]);
 
   if (error) {

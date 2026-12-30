@@ -5,13 +5,14 @@ type Tx = {
   get: ReturnType<typeof vi.fn>;
   set: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
+  delete: ReturnType<typeof vi.fn>;
 };
 
-const { tx, runTransactionMock, getDocsMock, deleteDocMock } = vi.hoisted(() => ({
-  tx: { get: vi.fn(), set: vi.fn(), update: vi.fn() },
+const { tx, runTransactionMock, getDocsMock, onSnapshotMock } = vi.hoisted(() => ({
+  tx: { get: vi.fn(), set: vi.fn(), update: vi.fn(), delete: vi.fn() },
   runTransactionMock: vi.fn(),
   getDocsMock: vi.fn(),
-  deleteDocMock: vi.fn(),
+  onSnapshotMock: vi.fn(),
 }));
 
 vi.mock("@/lib/firebase", () => ({ db: () => ({}) }));
@@ -23,10 +24,11 @@ vi.mock("firebase/firestore", () => ({
     return fn(tx);
   },
   serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
+  deleteField: vi.fn(() => ({ __deleteField: true })),
+  onSnapshot: onSnapshotMock,
   where: vi.fn((field: string, op: string, value: unknown) => ({ field, op, value })),
   query: vi.fn((ref: unknown, clause: unknown) => ({ ref, clause })),
   getDocs: getDocsMock,
-  deleteDoc: deleteDocMock,
   updateDoc: vi.fn((ref: unknown, data: unknown) => {
     updateDocSpy(ref, data);
     return Promise.resolve();
@@ -54,16 +56,17 @@ function snap(data: Record<string, unknown> | null) {
   return { exists: () => data !== null, data: () => data };
 }
 
-import { placeOrder, getAllOrders, setOrderStatus, deleteOrder } from "@/lib/orders";
+import { placeOrder, getAllOrders, setOrderStatus, deleteOrder, subscribeAllOrders } from "@/lib/orders";
 import { updateDoc } from "firebase/firestore";
 
 beforeEach(() => {
   tx.get.mockReset();
   tx.set.mockReset();
   tx.update.mockReset();
+  tx.delete.mockReset();
   runTransactionMock.mockReset();
   getDocsMock.mockReset();
-  deleteDocMock.mockReset();
+  onSnapshotMock.mockReset();
   updateDocSpy.mockReset();
   vi.mocked(updateDoc).mockClear();
   // default: one product in stock
@@ -187,9 +190,57 @@ describe("order reads and status updates", () => {
     expect(patch.updatedAt).toEqual({ __serverTimestamp: true });
   });
 
-  it("deleteOrder deletes the order document", async () => {
-    deleteDocMock.mockResolvedValue(undefined);
+  it("deleteOrder deletes the order, restores stock and clears stockOrderId", async () => {
+    tx.get.mockReset();
+    tx.get.mockResolvedValueOnce(snap({
+      items: [
+        { productId: "p1", name: "Product p1", price: 1500, qty: 2 },
+        { productId: "p1", name: "Product p1", price: 1500, qty: 1 },
+      ],
+    }));
+    tx.get.mockResolvedValueOnce(snap({ name: "Product p1", price: 1500, stock: 5 }));
     await deleteOrder("order-1");
-    expect(deleteDocMock).toHaveBeenCalledWith(expect.objectContaining({ path: "orders/order-1" }));
+    expect(tx.delete).toHaveBeenCalledWith(expect.objectContaining({ path: "orders/order-1" }));
+    expect(tx.update).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "products/p1" }),
+      { stock: 8, stockOrderId: { __deleteField: true } },
+    );
+  });
+
+  it("deleteOrder still deletes the order when a product no longer exists", async () => {
+    tx.get.mockReset();
+    tx.get.mockResolvedValueOnce(snap({ items: [{ productId: "gone", qty: 1 }] }));
+    tx.get.mockResolvedValueOnce(snap(null));
+    await deleteOrder("order-2");
+    expect(tx.delete).toHaveBeenCalledWith(expect.objectContaining({ path: "orders/order-2" }));
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it("deleteOrder does nothing when the order no longer exists", async () => {
+    tx.get.mockReset();
+    tx.get.mockResolvedValueOnce(snap(null));
+    await deleteOrder("missing");
+    expect(tx.delete).not.toHaveBeenCalled();
+  });
+
+  it("subscribeAllOrders streams orders sorted newest first and returns unsubscribe", () => {
+    const unsub = vi.fn();
+    const onChange = vi.fn();
+    const onError = vi.fn();
+    onSnapshotMock.mockImplementation((_ref: unknown, next: (snap: unknown) => void, error: (err: unknown) => void) => {
+      next({ docs: [
+        { id: "old", data: () => ({ createdAt: 100, total: 1 }) },
+        { id: "new", data: () => ({ createdAt: { toMillis: () => 500 }, total: 2 }) },
+      ] });
+      error(new Error("boom"));
+      return unsub;
+    });
+    const result = subscribeAllOrders(onChange, onError);
+    expect(onChange).toHaveBeenCalledWith([
+      expect.objectContaining({ id: "new" }),
+      expect.objectContaining({ id: "old" }),
+    ]);
+    expect(onError).toHaveBeenCalledWith(expect.any(Error));
+    expect(result).toBe(unsub);
   });
 });

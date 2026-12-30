@@ -45,11 +45,12 @@ beforeEach(() => {
 });
 
 describe("desktop navigation", () => {
-  it("shows shopping links, cart and an admin login icon for visitors", () => {
+  it("shows category, contact and cart links plus an admin login icon for visitors", () => {
     const { container } = render(<Header />);
     const desktop = container.querySelector(".desktop-nav")!;
-    expect(screen.getAllByLabelText("Shop").length).toBeGreaterThan(0);
-    expect(desktop.querySelector("a[href='/'], a[href='/shop']")).not.toBeNull();
+    expect(desktop.querySelector("a[href='/shop']")).toBeNull();
+    expect(screen.queryByLabelText("Shop")).toBeNull();
+    expect(desktop.querySelector("a[href='/shop#categories']")).not.toBeNull();
     expect(screen.getAllByLabelText(/Cart, 2 items/).some(el => el.getAttribute("href") === "/checkout")).toBe(true);
     const adminLogin = screen.getByLabelText("Admin login");
     expect(adminLogin.getAttribute("href")).toBe("/login");

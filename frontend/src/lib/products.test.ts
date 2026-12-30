@@ -1,9 +1,10 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { slugify, productDocument, saveProduct } from "@/lib/products";
+import { slugify, productDocument, saveProduct, subscribeAllProducts } from "@/lib/products";
 import type { Product } from "@/lib/types";
 
-const { tx } = vi.hoisted(() => ({
+const { tx, onSnapshotMock } = vi.hoisted(() => ({
   tx: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
+  onSnapshotMock: vi.fn(),
 }));
 
 vi.mock("@/lib/firebase", () => ({ db: () => ({}) }));
@@ -12,6 +13,7 @@ vi.mock("firebase/firestore", () => ({
   runTransaction: (_db: unknown, fn: (transaction: typeof tx) => Promise<void>) => fn(tx),
   collection: vi.fn(),
   getDocs: vi.fn(),
+  onSnapshot: onSnapshotMock,
   query: vi.fn(),
   where: vi.fn(),
   getDoc: vi.fn(),
@@ -27,6 +29,7 @@ beforeEach(() => {
   tx.get.mockReset();
   tx.set.mockReset();
   tx.delete.mockReset();
+  onSnapshotMock.mockReset();
 });
 
 describe("slugify", () => {
@@ -55,6 +58,24 @@ describe("productDocument", () => {
   });
   it("omits empty colors", () => {
     expect(productDocument({ ...base, colors: [] }, 1000)).not.toHaveProperty("colors");
+  });
+});
+
+describe("subscribeAllProducts", () => {
+  it("maps Firestore docs including inactive products and colors", () => {
+    const unsub = vi.fn();
+    const onChange = vi.fn();
+    onSnapshotMock.mockImplementation((_ref: unknown, next: (snap: unknown) => void) => {
+      next({ docs: [
+        { id: "p1", data: () => ({ name: "Collier", slug: "collier", category: "Necklaces", price: 1500, stock: 3, active: false, colors: [{ name: "Black", hex: "#111111" }] }) },
+      ] });
+      return unsub;
+    });
+    const result = subscribeAllProducts(onChange);
+    expect(onChange).toHaveBeenCalledWith([
+      expect.objectContaining({ id: "p1", name: "Collier", stock: 3, active: false, colors: [{ name: "Black", hex: "#111111" }] }),
+    ]);
+    expect(result).toBe(unsub);
   });
 });
 

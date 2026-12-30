@@ -71,14 +71,6 @@ export default function Header() {
         </Link>
         <div className="bar-right">
           <nav className="desktop-nav" aria-label="Main navigation">
-            <Link href="/shop" className="nav-icon" aria-label={t("nav.shop")} title={t("nav.shop")}>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 10v10h16V10" />
-                <path d="M3 10l1.8-5h14.4L21 10" />
-                <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
-                <path d="M9 20v-5h6v5" />
-              </svg>
-            </Link>
             <Link href="/shop#categories" className="nav-icon" aria-label={t("nav.categories")} title={t("nav.categories")}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3.5" y="3.5" width="7" height="7" rx="1" />

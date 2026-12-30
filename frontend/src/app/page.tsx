@@ -35,7 +35,9 @@ export default function Home() {
       </main>
       <section className="about" id="about"><div className="wrap">
         <h2 className="serif">{t("home.story.title")}</h2>
-        <p>{t("home.story.body")}</p>
+        {t("home.story.body").split("\n\n").map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
       </div></section>
       <CustomerReviews />
     </>

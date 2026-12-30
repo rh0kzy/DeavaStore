@@ -62,10 +62,11 @@ describe("desktop navigation", () => {
 });
 
 describe("contact and categories navigation", () => {
-  it("links to contact and categories without instagram", () => {
+  it("links to contact and categories only (no duplicate shop link) without instagram", () => {
     const { container } = render(<Header />);
     expect(screen.getAllByLabelText("Contact").some(el => el.getAttribute("href") === "/contact")).toBe(true);
     expect(screen.getAllByLabelText("Categories").some(el => el.getAttribute("href") === "/shop#categories")).toBe(true);
+    expect(container.querySelector("a[href='/shop']")).toBeNull();
     expect(container.innerHTML.toLowerCase()).not.toContain("instagram");
   });
 });
@@ -76,7 +77,7 @@ describe("mobile menu", () => {
     fireEvent.click(container.querySelector<HTMLButtonElement>(".menu-toggle")!);
     const sheet = container.querySelector(".mobile-menu")!;
     const navHrefs = Array.from(sheet.querySelectorAll("nav a")).map((a) => a.getAttribute("href"));
-    expect(navHrefs).toContain("/shop");
+    expect(navHrefs).not.toContain("/shop");
     expect(navHrefs).toContain("/shop#categories");
     expect(navHrefs).toContain("/contact");
     expect(navHrefs).toContain("/checkout");

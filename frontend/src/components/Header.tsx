@@ -123,7 +123,6 @@ export default function Header() {
             <button type="button" className="menu-close" aria-label={t("nav.closeMenu")} onClick={() => setOpen(false)}>×</button>
           </div>
           <nav aria-label="Mobile navigation">
-            <Link href="/shop" onClick={() => setOpen(false)}>{t("nav.shop")}</Link>
             <Link href="/shop#categories" onClick={() => setOpen(false)}>{t("nav.categories")}</Link>
             <Link href="/contact" onClick={() => setOpen(false)}>{t("nav.contact")}</Link>
             <Link href="/checkout" onClick={() => setOpen(false)}>{t("nav.cart", { count })}</Link>

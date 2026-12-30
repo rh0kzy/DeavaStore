@@ -5,6 +5,7 @@ import type { CartItem, Product } from "@/lib/types";
 
 const mocks = vi.hoisted(() => ({
   placeOrder: vi.fn(),
+  notifyNewOrder: vi.fn(),
   add: vi.fn(), setQty: vi.fn(), remove: vi.fn(), clear: vi.fn(),
 }));
 
@@ -15,6 +16,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => <img {...props} /> }));
 vi.mock("@/lib/orders", () => ({ placeOrder: mocks.placeOrder }));
+vi.mock("@/lib/orderNotify", () => ({ notifyNewOrder: mocks.notifyNewOrder }));
 vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ user: null, profile: null, isAdmin: false, loading: false, login: vi.fn(), logout: vi.fn(), signup: vi.fn() }),
 }));
@@ -56,6 +58,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   cartItems = [{ product, qty: 1 }];
   mocks.placeOrder.mockResolvedValue("order-12345678");
+  mocks.notifyNewOrder.mockResolvedValue(undefined);
 });
 
 describe("checkout cart", () => {
@@ -127,6 +130,7 @@ describe("checkout cart", () => {
       expect.objectContaining({ name: "Amina", wilaya: expect.any(String) }), cartItems,
     );
     expect(mocks.clear).toHaveBeenCalled();
+    await waitFor(() => expect(mocks.notifyNewOrder).toHaveBeenCalledWith("order-12345678"));
     // Newer checkout shows the short order number when placeOrder resolves an id.
     if (screen.queryByText("Order number")) {
       expect(screen.getByText(/order-123/)).toBeTruthy();
@@ -142,6 +146,7 @@ describe("checkout cart", () => {
     fireEvent.submit(document.querySelector("form")!);
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Network down"));
     expect(mocks.clear).not.toHaveBeenCalled();
+    expect(mocks.notifyNewOrder).not.toHaveBeenCalled();
     expect(screen.queryByText(/order has been received/i)).toBeNull();
   });
 });

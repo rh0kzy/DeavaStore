@@ -43,6 +43,7 @@ Copier `frontend/.env.example` vers `frontend/.env.local` et renseigner :
 - `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` — config de l'app web Firebase (publique par design).
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — **côté serveur uniquement** ; le secret ne doit jamais être exposé au navigateur.
 - `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` — copie publique facultative du cloud name pour les URL d'images.
+- `FIREBASE_SERVICE_ACCOUNT`, `SMTP_USER`, `SMTP_PASS`, `ORDER_NOTIFY_TO` (et optionnels `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`) — **côté serveur uniquement**, pour l'email d'alerte de nouvelle commande envoyé par `POST /api/orders/notify` (voir `frontend/README.md`).
 
 Les variables sont configurées dans le projet Vercel pour production, preview et development. Voir [`frontend/README.md`](frontend/README.md) pour le détail de la signature Cloudinary et [`backend/README.md`](backend/README.md) pour les règles Firebase.
 

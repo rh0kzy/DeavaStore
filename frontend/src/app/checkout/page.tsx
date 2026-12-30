@@ -8,6 +8,7 @@ import { colorLabel } from "@/lib/colors";
 import type { CartItem } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { placeOrder } from "@/lib/orders";
+import { notifyNewOrder } from "@/lib/orderNotify";
 import { formatPrice } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { DELIVERY_METHODS, WILAYAS, deliveryFee, getWilaya, isWilayaServed } from "@/lib/delivery";
@@ -60,6 +61,7 @@ export default function Checkout() {
         setBusy(true);
         try {
           const id = await placeOrder({ name, phone, wilaya, address, deliveryMethod: method }, items);
+          void notifyNewOrder(id);
           clear(); setDone(id);
         } catch (err) { setError(err instanceof Error ? err.message : t("checkout.failed")); }
         finally { setBusy(false); }

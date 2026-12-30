@@ -34,6 +34,12 @@ Tests use portable paths and run in CI without Python/numpy.
 - Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in the environment; the secret is server-only and must never be exposed to the browser. `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` is an optional public copy of the cloud name for client-side image URLs.
 - `POST /api/cloudinary/sign` requires the signed-in admin's Firebase ID token in the `Authorization: Bearer <idToken>` header. It verifies the token (via Firebase Auth `accounts:lookup` with the public web API key) and the caller's `admins/{uid}` document (via the Firestore REST API with the same token) before generating a timestamped SHA1 signature for the `deavastore/products` folder. Anonymous and non-admin callers get 401/403. The admin products page then uploads the file directly to `https://api.cloudinary.com/<cloudName>/image/upload` and stores `secure_url` in the product's `imageUrls`. No privileged credential is added: the Cloudinary secret stays server-only.
 
+## Order notification emails
+
+After checkout saves an order, the client fires a best-effort `POST /api/orders/notify` with the order id (a notification failure never blocks the order confirmation). The route uses the Firebase Admin SDK to verify the order and set a `notifiedAt` marker (one email per order), then sends the order summary via SMTP (`nodemailer`) to the owner.
+
+Server-only env vars: `FIREBASE_SERVICE_ACCOUNT` (service account JSON), `SMTP_USER` (sending mailbox), `SMTP_PASS` (app password, e.g. Gmail app password), `ORDER_NOTIFY_TO` (recipient, defaults to `SMTP_USER`), optional `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` (defaults `smtp.gmail.com` / `465` / `true`). Never expose these to the browser.
+
 ## Rules
 
 Security rules live in `../backend/`. Deploy them with the Firebase CLI from `backend/` (`firebase deploy --only firestore:rules,storage`). Product images now go to Cloudinary, so the Storage rules are not used for that path. To validate rules locally, use the Firebase emulator (`npx firebase-tools emulators:exec --only firestore,storage --project will-bc33c` from `backend/`). See `../backend/README.md` for the rule contract.

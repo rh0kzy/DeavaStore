@@ -12,6 +12,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => <img {...props} /> }));
 vi.mock("@/lib/orders", () => ({ placeOrder: mocks.placeOrder }));
+vi.mock("@/lib/orderNotify", () => ({ notifyNewOrder: vi.fn() }));
 vi.mock("@/context/CartContext", () => {
   const items: CartItem[] = [{
     product: {

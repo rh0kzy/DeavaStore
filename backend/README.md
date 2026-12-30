@@ -65,7 +65,10 @@ Consequences: customers cannot read orders (they see a confirmation in the
 checkout UI instead), cannot cancel or delete (status changes and deletes are
 admin-only), and a client cannot manufacture a discount, skip the delivery fee,
 or take free stock. Deleting an order from the admin panel removes the order
-document only; product stock is not restored automatically.
+document only; product stock is not restored automatically. The server-side
+`/api/orders/notify` route (Admin SDK, bypassing rules) adds a `notifiedAt`
+field after emailing the owner about a new order; the order create shape itself
+is unchanged.
 
 Admin stock changes are unrestricted (`isAdmin()`); `stockOrderId` is cleared
 by an ordinary admin product write, which resets the whole document.

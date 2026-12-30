@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { cartTotals } from "@/context/CartContext";
+import { cartLineKey } from "@/lib/cart";
 import type { CartItem, Product } from "@/lib/types";
 
 function item(price: number, qty: number): CartItem {
@@ -20,5 +21,14 @@ describe("cartTotals", () => {
   it("multiplies price by quantity", () => {
     expect(cartTotals([item(1500, 3)], 700).subtotal).toBe(4500);
     expect(cartTotals([item(1500, 3)], 700).total).toBe(5200);
+  });
+});
+
+describe("cartLineKey", () => {
+  it("separates colors of the same product and tolerates a missing color", () => {
+    const base = item(1000, 1);
+    expect(cartLineKey({ product: { id: "p" } as Product })).toBe("p::");
+    expect(cartLineKey({ product: { id: "p" } as Product, color: "Black" })).toBe("p::Black");
+    expect(cartLineKey({ ...base, color: "Silver" })).not.toBe(cartLineKey(base));
   });
 });

@@ -3,8 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Product } from "@/lib/types";
 
-const mocks = vi.hoisted(() => ({ add: vi.fn() }));
+const mocks = vi.hoisted(() => ({ add: vi.fn(), push: vi.fn() }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode; [key: string]: unknown }) => (
     <a href={href} {...props}>{children}</a>
@@ -55,5 +56,27 @@ describe("ProductCard", () => {
     expect(addButton.closest("a")).toBeNull();
     fireEvent.click(addButton);
     expect(mocks.add).toHaveBeenCalledWith(product);
+  });
+
+  it("never shows a low-stock or remaining-count message", () => {
+    render(<ProductCard product={{ ...product, stock: 3 }} />);
+    expect(screen.queryByText(/low stock/i)).toBeNull();
+    expect(screen.queryByText(/left/i)).toBeNull();
+    expect(screen.queryByText(/out of stock/i)).toBeNull();
+  });
+
+  it("shows Out of stock and disables the add button when sold out", () => {
+    render(<ProductCard product={{ ...product, stock: 0 }} />);
+    expect(screen.getByText("Out of stock")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Add Silver Choker to cart" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows color swatches and sends colored products to the product page to choose", () => {
+    render(<ProductCard product={{ ...product, colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }] }} />);
+    expect(screen.getByTitle("Black").getAttribute("style")).toContain("rgb(17, 17, 17)");
+    expect(screen.getByTitle("Silver")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose a color for Silver Choker" }));
+    expect(mocks.push).toHaveBeenCalledWith("/product/silver-choker");
+    expect(mocks.add).not.toHaveBeenCalled();
   });
 });

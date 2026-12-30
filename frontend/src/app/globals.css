@@ -106,6 +106,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--garnet2)}
 .card h3{font-size:21px;line-height:1.2;margin-top:10px}
 .price{color:var(--silver)}
 .price s{color:var(--mute);margin-left:8px;font-size:13px}
+.card-colors{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.card-color{width:12px;height:12px;border-radius:50%;border:1px solid var(--line);background:var(--mute);display:inline-block}
 
 /* instagram + about */
 .ig{border-top:1px solid var(--line);padding:60px 0 70px;text-align:center}
@@ -171,13 +173,22 @@ form input,form select,form textarea{width:100%}
 .delivery-option-hint{color:var(--mute);font-size:12px;line-height:1.35}
 .delivery-option-price{color:var(--bone);font-size:14px;font-weight:700;white-space:nowrap}
 .product-detail{max-width:1180px}
-.product-actions{display:flex;flex-wrap:wrap;gap:10px}
+.product-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.color-picker{border:0;margin:16px 0 4px;padding:0;min-width:0}
+.color-picker legend{font-size:13px;color:var(--mute);margin:0 0 8px;padding:0}
+.color-options{display:flex;flex-wrap:wrap;gap:8px}
+.color-option{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;color:var(--mute);transition:color .15s,border-color .15s,background .15s}
+.color-option:hover{color:var(--bone);border-color:var(--silver)}
+.color-option.selected,.color-option[aria-pressed=true]{border-color:var(--garnet2);color:var(--bone);background:rgba(164,122,136,.14)}
+.color-swatch{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--mute);flex:none}
+.color-hint{margin-top:8px;font-size:13px}
 .row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cart-lines{list-style:none;padding:0;margin:18px 0 8px;border-top:1px solid var(--line)}
 .cart-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .cart-line-photo{width:54px;height:54px;flex:none;object-fit:cover;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
 .cart-line-info{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cart-line-name{font-family:var(--font-serif),"Cormorant Garamond",Georgia,serif;font-size:18px;line-height:1.2}
+.cart-line-color{color:var(--mute);font-family:var(--font-sans),"DM Sans",system-ui,sans-serif;font-size:13px}
 .cart-line-price{color:var(--mute);font-size:12px}
 .qty-stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:none}
 .qty-stepper button{width:32px;height:32px;min-width:44px;min-height:44px;display:grid;place-items:center;font-size:16px;line-height:1}

@@ -69,9 +69,36 @@ describe("product page buy now", () => {
     current = make(0);
     renderPage();
     await waitFor(() => expect(screen.getByText("Buy now")).toBeTruthy());
+    expect(screen.getByText("Out of stock")).toBeTruthy();
     expect((screen.getByText("Add to cart") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByText("Buy now") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByText("Buy now"));
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("shows no low-stock count when only a few units remain", async () => {
+    current = make(3);
+    const { container } = renderPage();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Silver Choker" })).toBeTruthy());
+    expect(container.textContent).not.toMatch(/low stock|left|in stock/i);
+  });
+
+  it("requires a color choice for colored products and passes it to the cart", async () => {
+    current = { ...make(5), colors: [{ name: "Black", hex: "#111111" }, { name: "Silver", hex: "#c0c0c0" }] };
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Silver Choker" })).toBeTruthy());
+    expect(screen.getByText("Choose a color")).toBeTruthy();
+    expect((screen.getByText("Add to cart") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByText("Buy now") as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Silver" }));
+    expect(screen.getByRole("button", { name: "Silver" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByText("Add to cart") as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByText("Add to cart"));
+    expect(mocks.add).toHaveBeenCalledWith(current, 1, "Silver");
+    fireEvent.click(screen.getByText("Buy now"));
+    expect(mocks.add).toHaveBeenCalledTimes(2);
+    expect(mocks.push).toHaveBeenCalledWith("/checkout");
   });
 });

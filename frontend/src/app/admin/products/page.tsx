@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import AdminShell, { useAdminAccess } from "@/components/AdminShell";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { categoryLabel, translate, type Lang } from "@/lib/i18n";
+import { categoryLabel, translate, type Lang, type TranslationKey } from "@/lib/i18n";
 import { CATEGORIES } from "@/lib/categories";
+import { formatColors, parseColors, type ColorParseError } from "@/lib/colors";
 import { deleteProduct, formatPrice, getAllProducts, saveProduct, slugify } from "@/lib/products";
 import { productImageUrl } from "@/lib/productImages";
 import { stockLabel, stockLevel } from "@/lib/stock";
@@ -19,6 +20,7 @@ type FormState = {
   tag: string;
   description: string;
   specs: string;
+  colors: string;
   stock: string;
   active: boolean;
   imageUrls: string[];
@@ -26,7 +28,15 @@ type FormState = {
 
 const EMPTY_FORM: FormState = {
   name: "", slug: "", category: CATEGORIES[0], price: "", oldPrice: "", tag: "",
-  description: "", specs: "", stock: "0", active: true, imageUrls: [],
+  description: "", specs: "", colors: "", stock: "0", active: true, imageUrls: [],
+};
+
+const COLOR_ERROR_KEYS: Record<ColorParseError, TranslationKey> = {
+  nameRequired: "admin.colorNameRequired",
+  nameTooLong: "admin.colorNameTooLong",
+  hexInvalid: "admin.colorHexInvalid",
+  duplicate: "admin.colorDuplicate",
+  tooMany: "admin.colorsTooMany",
 };
 
 function formFromProduct(p: Product): FormState {
@@ -39,6 +49,7 @@ function formFromProduct(p: Product): FormState {
     tag: p.tag ?? "",
     description: p.description,
     specs: p.specs.join("\n"),
+    colors: formatColors(p.colors),
     stock: String(p.stock),
     active: p.active,
     imageUrls: [...p.imageUrls],
@@ -184,6 +195,8 @@ function ProductManager() {
     if (!Number.isFinite(price) || price < 0) { setError(t("admin.priceInvalid")); return; }
     if (oldPrice !== undefined && (!Number.isFinite(oldPrice) || oldPrice < 0)) { setError(t("admin.oldPriceInvalid")); return; }
     if (!Number.isInteger(stock) || stock < 0) { setError(t("admin.stockInvalid")); return; }
+    const parsedColors = parseColors(form.colors);
+    if (parsedColors.error) { setError(t(COLOR_ERROR_KEYS[parsedColors.error])); return; }
     // Check before uploading: a duplicate slug would collide with another product's Firestore doc.
     if (products.some(p => p.slug === slug && p.slug !== editingSlug)) {
       setError(t("admin.slugCollision", { slug }));
@@ -212,6 +225,7 @@ function ProductManager() {
         tag: form.tag.trim() || undefined,
         description: form.description.trim(),
         specs: form.specs.split("\n").map(s => s.trim()).filter(Boolean),
+        colors: parsedColors.colors.length ? parsedColors.colors : undefined,
         imageUrls,
         stock,
         active: form.active,
@@ -322,6 +336,11 @@ function ProductManager() {
             <label htmlFor="product-specs">{t("admin.specs")}</label>
             <textarea id="product-specs" rows={4} value={form.specs} placeholder={t("admin.specsPlaceholder")}
               onChange={e => setForm(prev => ({ ...prev, specs: e.target.value }))} />
+
+            <label htmlFor="product-colors">{t("admin.colors")}</label>
+            <textarea id="product-colors" rows={3} value={form.colors} placeholder={t("admin.colorsPlaceholder")}
+              onChange={e => setForm(prev => ({ ...prev, colors: e.target.value }))} />
+            <p className="muted admin-field-note">{t("admin.colorsHint")}</p>
           </fieldset>
 
           <fieldset className="admin-fieldset">

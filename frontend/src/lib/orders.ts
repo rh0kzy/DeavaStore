@@ -1,8 +1,21 @@
 "use client";
 import { collection, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
+import { cartLineKey } from "./cart";
 import { deliveryFeeFor } from "./delivery";
 import type { CartItem, Order, OrderStatus, GuestCustomer } from "./types";
+
+/** Color names stored on a product document (objects `{ name }`, legacy strings tolerated). */
+function storedColorNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(entry => {
+      if (typeof entry === "string") return entry;
+      if (entry && typeof entry === "object") return String((entry as { name?: unknown }).name ?? "");
+      return "";
+    })
+    .filter(Boolean);
+}
 
 /** Sum quantities per product id so duplicated cart lines cannot double-count stock. */
 function quantitiesByProduct(items: CartItem[]): Record<string, number> {
@@ -57,9 +70,9 @@ function orderTime(value: unknown): number {
  */
 export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid?: string): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
-  // The Firestore rules validate at most 4 distinct product lines per order.
-  if (new Set(items.map(item => item.product.id)).size > 4) {
-    throw new Error("An order can contain at most 4 different products. Please split it into two orders.");
+  // The Firestore rules validate at most 4 order lines (each color counts separately).
+  if (new Set(items.map(item => cartLineKey(item))).size > 4) {
+    throw new Error("An order can contain at most 4 items (each color choice counts as one). Please split it into two orders.");
   }
   const fee = deliveryFeeFor(customer.wilaya, customer.deliveryMethod);
   if (fee === null) throw new Error("Delivery is not available for " + customer.wilaya + ". Please choose another wilaya or delivery option.");
@@ -70,7 +83,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
     const productRefs = productIds.map(id => doc(db(), "products", id));
     const snapshots = await Promise.all(productRefs.map(ref => tx.get(ref)));
 
-    const stored: Record<string, { name: string; price: number; stock: number }> = Object.create(null);
+    const stored: Record<string, { name: string; price: number; stock: number; colors: string[] }> = Object.create(null);
     snapshots.forEach((snap, i) => {
       if (snap.exists()) {
         const data = snap.data();
@@ -78,6 +91,7 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
           name: String(data.name ?? ""),
           price: Number(data.price ?? 0),
           stock: Number(data.stock ?? 0),
+          colors: storedColorNames(data.colors),
         };
       }
     });
@@ -88,13 +102,40 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
     ));
     if (errors.length) throw new Error(errors.join(" "));
 
+    // A color chosen in the cart must still be offered by the stored product.
+    for (const item of items) {
+      const product = stored[item.product.id];
+      if (!product) continue; // already reported by validateCartStock
+      if (product.colors.length > 0) {
+        if (!item.color || !product.colors.includes(item.color)) {
+          throw new Error("Please choose an available color for " + product.name + ".");
+        }
+      } else if (item.color) {
+        throw new Error("The color " + item.color + " is no longer available for " + product.name + ".");
+      }
+    }
+
     // Authoritative order lines: names/prices come from Firestore, quantities
-    // are aggregated so duplicate cart lines cannot double-count.
-    const orderItems = productIds.map(id => ({
-      productId: id,
-      name: stored[id].name,
-      price: stored[id].price,
-      qty: qtyById[id],
+    // are aggregated per product and color so duplicate cart lines cannot double-count.
+    const lineMap = new Map<string, { productId: string; color?: string; qty: number }>();
+    for (const item of items) {
+      const key = cartLineKey(item);
+      const existing = lineMap.get(key);
+      if (existing) existing.qty += item.qty;
+      else {
+        lineMap.set(key, {
+          productId: item.product.id,
+          ...(item.color ? { color: item.color } : {}),
+          qty: item.qty,
+        });
+      }
+    }
+    const orderItems = [...lineMap.values()].map(line => ({
+      productId: line.productId,
+      name: stored[line.productId].name,
+      price: stored[line.productId].price,
+      qty: line.qty,
+      ...(line.color ? { color: line.color } : {}),
     }));
     const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
     const total = subtotal + fee;

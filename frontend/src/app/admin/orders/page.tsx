@@ -178,8 +178,8 @@ function OrdersDashboard() {
                                 <div>
                                   <p className="admin-detail-label">{t("admin.items")}</p>
                                   {o.items.map(i => (
-                                    <div className="admin-detail-line" key={i.productId}>
-                                      <span>{i.name} × {i.qty}</span>
+                                    <div className="admin-detail-line" key={`${i.productId}::${i.color ?? ""}`}>
+                                      <span>{i.name}{i.color ? ` — ${i.color}` : ""} × {i.qty}</span>
                                       <span>{formatPrice(i.price * i.qty)}</span>
                                     </div>
                                   ))}

@@ -67,6 +67,29 @@ describe("checkout cart", () => {
     expect(mocks.remove).toHaveBeenCalledWith("p1");
   });
 
+  it("shows the chosen color and passes it to setQty and remove", () => {
+    cartItems = [{ product, qty: 1, color: "Black" }];
+    render(<Checkout />);
+    expect(screen.getByText(/Black/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Increase quantity of Silver Choker (Black)"));
+    expect(mocks.setQty).toHaveBeenCalledWith("p1", 2, "Black");
+    fireEvent.click(screen.getByLabelText("Remove Silver Choker (Black) from cart"));
+    expect(mocks.remove).toHaveBeenCalledWith("p1", "Black");
+  });
+
+  it("blocks checkout when two color lines together exceed the product stock", async () => {
+    const low = { ...product, stock: 3 };
+    cartItems = [{ product: low, qty: 2, color: "Black" }, { product: low, qty: 2, color: "Silver" }];
+    render(<Checkout />);
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Amina" } });
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "0550123456" } });
+    fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Alger" } });
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Not enough stock for Silver Choker"));
+    expect(screen.getByRole("alert").textContent).not.toMatch(/left/i);
+    expect(mocks.placeOrder).not.toHaveBeenCalled();
+  });
+
   it("shows each product photo in the cart", () => {
     render(<Checkout />);
     const photos = document.querySelectorAll("img.cart-line-photo");

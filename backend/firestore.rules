@@ -22,8 +22,9 @@ service cloud.firestore {
     // re-derived from the authoritative Firestore product documents.
     //
     // Firestore rules have no list map/all/sum, so order lines are validated
-    // by fixed index (0..3). The client aggregates duplicate cart
-    // lines, so a product appears at most once in `items`.
+    // by fixed index (0..3). The client aggregates duplicate cart lines per
+    // product + color, so a product may appear on several lines when colors
+    // differ; orderedQty totals all of its lines.
     //
     // `stockOrderId` on a product points to the order created in the same
     // transaction; getAfter() lets the rules verify the stock delta against
@@ -38,8 +39,8 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/config/delivery).data.fees;
     }
 
-    function feeFor(wilaya, method) {
-      let raw = wilaya in deliveryConfig() ? deliveryConfig()[wilaya] : 'null,null';
+    function feeForFees(fees, wilaya, method) {
+      let raw = wilaya in fees ? fees[wilaya] : 'null,null';
       let fee = method == 'domicile' ? raw.split(',')[0] : raw.split(',')[1];
       return fee == 'null' ? null : int(fee);
     }
@@ -52,11 +53,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/orders/$(id);
     }
 
-    /** A single well-formed order line pointing at an existing product. */
+    /** A single well-formed order line. */
     function validItem(item) {
       return item is map
-        && item.keys().hasOnly(['productId', 'name', 'price', 'qty'])
-        && item.keys().hasAll(['productId', 'name', 'price', 'qty'])
+        && item.keys().hasOnly(['productId', 'name', 'price', 'qty', 'color'])
         && item.productId is string
         && item.name is string
         && item.name.size() > 0
@@ -66,86 +66,22 @@ service cloud.firestore {
         && item.qty is int
         && item.qty >= 1
         && item.qty <= 100
-        && exists(productRef(item.productId));
+        && (!('color' in item)
+          || (item.color is string && item.color.size() > 0 && item.color.size() <= 40));
     }
 
     /** Line price and name must equal the stored product's values. */
     function honestLine(item) {
-      return validItem(item)
-        && item.price == get(productRef(item.productId)).data.price
-        && item.name == get(productRef(item.productId)).data.name;
+      let product = get(productRef(item.productId));
+      return product != null
+        && validItem(item)
+        && item.price == product.data.price
+        && item.name == product.data.name;
     }
 
     /** True when index i is beyond the list, or the line at i is honest. */
     function honestItemAt(items, i) {
       return i >= items.size() || honestLine(items[i]);
-    }
-
-    /** True when index i is beyond the list, or its product was decremented
-     *  by exactly the ordered quantity in this same transaction. */
-    function stockOkAt(items, i) {
-      return i >= items.size() || (
-        getAfter(productRef(items[i].productId)).data.stock
-          == get(productRef(items[i].productId)).data.stock - items[i].qty
-      );
-    }
-
-    /** Subtotal from stored prices, up to 4 lines. */
-    function subtotalOf(items) {
-      let a = items.size() > 0 ? get(productRef(items[0].productId)).data.price * items[0].qty : 0;
-      let b = items.size() > 1 ? get(productRef(items[1].productId)).data.price * items[1].qty : 0;
-      let c = items.size() > 2 ? get(productRef(items[2].productId)).data.price * items[2].qty : 0;
-      let d = items.size() > 3 ? get(productRef(items[3].productId)).data.price * items[3].qty : 0;
-      return a + b + c + d;
-    }
-
-    function validOrderShape(expectedCustomerId) {
-      return request.resource.data.keys().hasOnly([
-          'customerId', 'customer', 'items', 'subtotal', 'delivery', 'total',
-          'status', 'wilaya', 'address', 'deliveryMethod', 'createdAt', 'updatedAt',
-          'userId'
-        ])
-        && request.resource.data.keys().hasAll([
-          'customerId', 'customer', 'items', 'subtotal', 'delivery', 'total',
-          'status', 'wilaya', 'address', 'deliveryMethod'
-        ])
-        && request.resource.data.customerId == expectedCustomerId
-        && request.resource.data.status == 'pending'
-        && request.resource.data.customer is map
-        && request.resource.data.customer.keys().hasOnly(['name', 'phone'])
-        && request.resource.data.customer.keys().hasAll(['name', 'phone'])
-        && request.resource.data.customer.name is string
-        && request.resource.data.customer.name.size() > 0
-        && request.resource.data.customer.name.size() <= 100
-        && request.resource.data.customer.phone is string
-        && request.resource.data.customer.phone.matches('0[5-7][0-9]{8}')
-        && request.resource.data.wilaya is string
-        && request.resource.data.wilaya in deliveryConfig()
-        && request.resource.data.deliveryMethod in ['domicile', 'stopdesk']
-        && feeFor(request.resource.data.wilaya, request.resource.data.deliveryMethod) != null
-        && request.resource.data.address is string
-        && request.resource.data.address.size() > 0
-        && request.resource.data.address.size() <= 300
-        && (!('userId' in request.resource.data) || request.resource.data.userId is string);
-    }
-
-    function validGuestOrder() {
-      let items = request.resource.data.items;
-      return validOrderShape('guest')
-        && items is list
-        && items.size() > 0
-        && items.size() <= 4
-        && honestItemAt(items, 0) && honestItemAt(items, 1)
-        && honestItemAt(items, 2) && honestItemAt(items, 3)
-        // Every ordered product must be decremented to exactly its new stock
-        // in this same transaction.
-        && stockOkAt(items, 0) && stockOkAt(items, 1)
-        && stockOkAt(items, 2) && stockOkAt(items, 3)
-        && request.resource.data.subtotal == subtotalOf(items)
-        && request.resource.data.delivery
-          == feeFor(request.resource.data.wilaya, request.resource.data.deliveryMethod)
-        && request.resource.data.total
-          == request.resource.data.subtotal + request.resource.data.delivery;
     }
 
     /** Quantity of productId in the order created by this transaction. */
@@ -157,18 +93,81 @@ service cloud.firestore {
       return a + b + c + d;
     }
 
+    /** True when index i is beyond the list, or its product was decremented
+     *  by THIS order in the same transaction. The product update rule then
+     *  verifies the exact amount (the total ordered quantity for that product,
+     *  summing all its color lines). */
+    function stockOkAt(items, i, orderId) {
+      return i >= items.size() || (
+        getAfter(productRef(items[i].productId)).data.stockOrderId == orderId
+      );
+    }
+
+    /** Subtotal from the line prices, up to 4 lines. Each line price was
+     *  already checked against the stored product by honestLine. */
+    function subtotalOf(items) {
+      let a = items.size() > 0 ? items[0].price * items[0].qty : 0;
+      let b = items.size() > 1 ? items[1].price * items[1].qty : 0;
+      let c = items.size() > 2 ? items[2].price * items[2].qty : 0;
+      let d = items.size() > 3 ? items[3].price * items[3].qty : 0;
+      return a + b + c + d;
+    }
+
+    function validOrderShape(data, expectedCustomerId) {
+      return data.keys().hasOnly([
+          'customerId', 'customer', 'items', 'subtotal', 'delivery', 'total',
+          'status', 'wilaya', 'address', 'deliveryMethod', 'createdAt', 'updatedAt',
+          'userId'
+        ])
+        && data.customerId == expectedCustomerId
+        && data.status == 'pending'
+        && data.customer is map
+        && data.customer.keys().hasOnly(['name', 'phone'])
+        && data.customer.name is string
+        && data.customer.name.size() > 0
+        && data.customer.name.size() <= 100
+        && data.customer.phone is string
+        && data.customer.phone.matches('0[5-7][0-9]{8}')
+        && data.wilaya is string
+        && data.deliveryMethod in ['domicile', 'stopdesk']
+        && data.address is string
+        && data.address.size() > 0
+        && data.address.size() <= 300
+        && (!('userId' in data) || data.userId is string);
+    }
+
+    function validGuestOrder(orderId) {
+      let data = request.resource.data;
+      let items = data.items;
+      let fees = deliveryConfig();
+      return validOrderShape(data, 'guest')
+        && items is list
+        && items.size() > 0
+        && items.size() <= 4
+        && honestItemAt(items, 0) && honestItemAt(items, 1)
+        && honestItemAt(items, 2) && honestItemAt(items, 3)
+        // Every ordered product must be decremented by this order in the same
+        // transaction (the product update rule checks the exact summed amount).
+        && stockOkAt(items, 0, orderId) && stockOkAt(items, 1, orderId)
+        && stockOkAt(items, 2, orderId) && stockOkAt(items, 3, orderId)
+        && data.subtotal == subtotalOf(items)
+        && data.delivery == feeForFees(fees, data.wilaya, data.deliveryMethod)
+        && data.total == data.subtotal + data.delivery;
+    }
+
     /**
      * A shopper's stock write must point to an order created in THIS
      * transaction (createdAt == request.time) containing this product, and the
      * new stock must equal old stock minus the ordered quantity.
      */
     function stockDecrementMatchesOrder(productId) {
-      return request.resource.data.stockOrderId is string
-        && existsAfter(orderRef(request.resource.data.stockOrderId))
-        && getAfter(orderRef(request.resource.data.stockOrderId)).data.customerId == 'guest'
-        && getAfter(orderRef(request.resource.data.stockOrderId)).data.createdAt == request.time
+      let orderId = request.resource.data.stockOrderId;
+      let order = getAfter(orderRef(orderId));
+      return orderId is string
+        && order != null
+        && order.data.createdAt == request.time
         && request.resource.data.stock == resource.data.stock
-          - orderedQty(getAfter(orderRef(request.resource.data.stockOrderId)).data.items, productId)
+          - orderedQty(order.data.items, productId)
         && request.resource.data.stock >= 0;
     }
 
@@ -207,7 +206,7 @@ service cloud.firestore {
     // server-derived values; status changes are admin-only; no deletes.
     match /orders/{orderId} {
       allow read: if isAdmin() || (signedIn() && resource != null && resource.data.userId == request.auth.uid);
-      allow create: if validGuestOrder() || isAdmin();
+      allow create: if isAdmin() || validGuestOrder(orderId);
       allow update: if isAdmin();
       allow delete: if false;
     }

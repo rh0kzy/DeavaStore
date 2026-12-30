@@ -46,8 +46,15 @@ describe("productDocument", () => {
     expect(doc).toMatchObject({ slug: "collier-grenat", price: 4500, stock: 3, createdAt: 1000, updatedAt: 1000 });
   });
   it("keeps optional fields when provided", () => {
-    const doc = productDocument({ ...base, oldPrice: 6000, tag: "New" }, 2000);
-    expect(doc).toMatchObject({ oldPrice: 6000, tag: "New" });
+    const doc = productDocument({ ...base, oldPrice: 6000, tag: "New", colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }] }, 2000);
+    expect(doc).toMatchObject({
+      oldPrice: 6000,
+      tag: "New",
+      colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }],
+    });
+  });
+  it("omits empty colors", () => {
+    expect(productDocument({ ...base, colors: [] }, 1000)).not.toHaveProperty("colors");
   });
 });
 

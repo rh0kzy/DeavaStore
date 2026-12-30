@@ -54,6 +54,30 @@ describe("CartProvider", () => {
     expect(api.items).toEqual([]);
   });
 
+  it("keeps one line per color and merges only the same color", () => {
+    const p = product("p1", { colors: [{ name: "Black" }, { name: "Silver" }] });
+    renderCart();
+    act(() => api.add(p, 1, "Black"));
+    act(() => api.add(p, 1, "Silver"));
+    act(() => api.add(p, 2, "Black"));
+    expect(api.items).toHaveLength(2);
+    expect(api.items.map(i => [i.color, i.qty])).toEqual([["Black", 3], ["Silver", 1]]);
+    act(() => api.setQty("p1", 4, "Silver"));
+    expect(api.items.find(i => i.color === "Silver")?.qty).toBe(4);
+    act(() => api.setQty("p1", 0, "Silver"));
+    expect(api.items.map(i => i.color)).toEqual(["Black"]);
+    act(() => api.remove("p1", "Black"));
+    expect(api.items).toEqual([]);
+  });
+
+  it("keeps a no-color line separate from a colored line of the same product", () => {
+    const p = product("p1", { colors: [{ name: "Black" }] });
+    renderCart();
+    act(() => api.add(p));
+    act(() => api.add(p, 1, "Black"));
+    expect(api.items).toHaveLength(2);
+  });
+
   it("remove and clear update the cart", () => {
     renderCart();
     act(() => api.add(product("p1")));

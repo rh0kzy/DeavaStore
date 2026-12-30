@@ -9,7 +9,9 @@ const EN_KEYS: TranslationKey[] = [
   "lang.label", "home.shopDrop", "home.ourStory", "shop.title", "shop.search",
   "shop.searchLabel", "shop.filter", "product.add", "product.buyNow", "product.loading",
   "product.notFound", "product.notFoundText", "product.back", "product.error",
-  "product.details", "product.view", "cart.added", "cart.loading", "cart.error", "cart.retry",
+  "product.details", "product.view", "product.outOfStock", "product.color",
+  "product.chooseColor", "product.chooseColorLabel",
+  "cart.added", "cart.loading", "cart.error", "cart.retry",
   "cart.emptySearch", "cart.noProducts", "checkout.title", "checkout.name",
   "checkout.phone", "checkout.phoneHelp", "checkout.wilaya", "checkout.delivery",
   "checkout.address", "checkout.stopdesk", "checkout.subtotal", "checkout.deliveryFee",
@@ -43,8 +45,9 @@ describe("i18n dictionary", () => {
   it("substitutes variables in both languages", () => {
     expect(translate("en", "nav.cart", { count: 3 })).toBe("Cart, 3 items");
     expect(translate("fr", "nav.cart", { count: 3 })).toBe("Panier, 3 articles");
-    expect(translate("fr", "checkout.stockError", { name: "Collier", stock: 2 })).toContain("Collier");
-    expect(translate("fr", "checkout.stockError", { name: "Collier", stock: 2 })).toContain("2");
+    expect(translate("fr", "checkout.stockError", { name: "Collier" })).toContain("Collier");
+    expect(translate("en", "checkout.stockError", { name: "Collier" })).toContain("Collier");
+    expect(translate("en", "checkout.stockError", { name: "Collier" })).not.toMatch(/left/i);
   });
 
   it("never returns a raw key for a valid language", () => {

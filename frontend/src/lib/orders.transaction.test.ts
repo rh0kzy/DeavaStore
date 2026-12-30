@@ -40,8 +40,8 @@ function product(id: string, overrides: Partial<Product> = {}): Product {
   };
 }
 
-function item(p: Product, qty = 1): CartItem {
-  return { product: p, qty };
+function item(p: Product, qty = 1, color?: string): CartItem {
+  return { product: p, qty, ...(color ? { color } : {}) };
 }
 
 const customer = {
@@ -128,6 +128,46 @@ describe("placeOrder", () => {
     await placeOrder(customer, [item(product("p1"))], "user-uid");
     expect(tx.set.mock.calls[0][1].userId).toBe("user-uid");
     expect(tx.set.mock.calls[0][1].customerId).toBe("guest");
+  });
+
+  it("keeps one order line per color and decrements stock once by the summed quantity", async () => {
+    tx.get.mockResolvedValue(snap({
+      name: "Product p1", price: 1500, stock: 10,
+      colors: [{ name: "Black", hex: "#111111" }, { name: "Silver" }],
+    }));
+    const p = product("p1");
+    await placeOrder(customer, [item(p, 1, "Black"), item(p, 2, "Silver")]);
+    const order = tx.set.mock.calls[0][1];
+    expect(order.items).toEqual([
+      { productId: "p1", name: "Product p1", price: 1500, qty: 1, color: "Black" },
+      { productId: "p1", name: "Product p1", price: 1500, qty: 2, color: "Silver" },
+    ]);
+    expect(order.subtotal).toBe(4500);
+    expect(tx.update).toHaveBeenCalledTimes(1);
+    expect(tx.update.mock.calls[0][1]).toMatchObject({ stock: 7 });
+    expect(tx.update.mock.calls[0][1].stockOrderId).toBe(tx.set.mock.calls[0][0].id);
+  });
+
+  it("rejects a missing or unavailable color when the product offers colors", async () => {
+    tx.get.mockResolvedValue(snap({
+      name: "Product p1", price: 1500, stock: 10,
+      colors: [{ name: "Black" }, { name: "Silver" }],
+    }));
+    const p = product("p1");
+    await expect(placeOrder(customer, [item(p, 1)])).rejects.toThrow(/color/);
+    await expect(placeOrder(customer, [item(p, 1, "Gold")])).rejects.toThrow(/color/);
+    expect(tx.set).not.toHaveBeenCalled();
+  });
+
+  it("rejects a color when the stored product no longer offers colors", async () => {
+    await expect(placeOrder(customer, [item(product("p1"), 1, "Black")])).rejects.toThrow(/color/);
+    expect(tx.set).not.toHaveBeenCalled();
+  });
+
+  it("rejects more than four order lines counting colors", async () => {
+    const cart = ["Black", "White", "Red", "Blue", "Green"].map(color => item(product("p1"), 1, color));
+    await expect(placeOrder(customer, cart)).rejects.toThrow(/at most 4/);
+    expect(tx.set).not.toHaveBeenCalled();
   });
 });
 

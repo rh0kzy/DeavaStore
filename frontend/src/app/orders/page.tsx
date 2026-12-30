@@ -38,7 +38,7 @@ export default function Orders() {
         : orders.map(o => (
           <div className="panel" key={o.id}>
             <div className="row"><span><strong>{t("orders.order")} {o.id.slice(0, 8)}</strong></span><span>{ts(o.status)}</span></div>
-            {o.items.map(i => <div className="row" key={i.productId}><span>{i.name} × {i.qty}</span><span>{formatPrice(i.price * i.qty)}</span></div>)}
+            {o.items.map(i => <div className="row" key={`${i.productId}::${i.color ?? ""}`}><span>{i.name}{i.color ? ` — ${i.color}` : ""} × {i.qty}</span><span>{formatPrice(i.price * i.qty)}</span></div>)}
             <div className="row"><strong>{t("checkout.total")}</strong><strong>{formatPrice(o.total)}</strong></div>
           </div>
         ))}

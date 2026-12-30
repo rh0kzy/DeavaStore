@@ -110,7 +110,7 @@ describe("checkout cart", () => {
     fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Alger" } });
     fireEvent.submit(document.querySelector("form")!);
     await waitFor(() => expect(mocks.placeOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Amina" }), cartItems, undefined,
+      expect.objectContaining({ name: "Amina" }), cartItems,
     ));
   });
 
@@ -124,7 +124,7 @@ describe("checkout cart", () => {
     expect(screen.getByText(/thank you for shopping with deava store/i)).toBeTruthy();
     expect(screen.getByText(/we appreciate your support/i)).toBeTruthy();
     expect(mocks.placeOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Amina", wilaya: expect.any(String) }), cartItems, undefined,
+      expect.objectContaining({ name: "Amina", wilaya: expect.any(String) }), cartItems,
     );
     expect(mocks.clear).toHaveBeenCalled();
     // Newer checkout shows the short order number when placeOrder resolves an id.

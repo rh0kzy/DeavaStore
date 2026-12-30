@@ -1,5 +1,5 @@
 "use client";
-import { collection, deleteDoc, doc, getDocs, query, runTransaction, serverTimestamp, where, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { cartLineKey } from "./cart";
 import { deliveryFeeFor } from "./delivery";
@@ -68,7 +68,7 @@ function orderTime(value: unknown): number {
  * The same transaction writes `stockOrderId` on every decremented product,
  * which is what lets the rules tie the stock decrease to this new order.
  */
-export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid?: string): Promise<string> {
+export async function placeOrder(customer: GuestCustomer, items: CartItem[]): Promise<string> {
   if (!items.length) throw new Error("Your cart is empty.");
   // The Firestore rules validate at most 4 order lines (each color counts separately).
   if (new Set(items.map(item => cartLineKey(item))).size > 4) {
@@ -152,7 +152,6 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
-    if (uid) orderData.userId = uid;
     tx.set(orderRef, orderData);
 
     productIds.forEach((id, i) => {
@@ -163,21 +162,6 @@ export async function placeOrder(customer: GuestCustomer, items: CartItem[], uid
     });
   });
   return orderRef.id;
-}
-
-/**
- * Returns orders for a signed-in user's uid.
- *
- * NOTE: guest orders carry customerId: 'guest' and the deployed Firestore
- * rules allow order reads to admins only, so this function is inoperative for
- * guest customers (and intentionally kept for API compatibility). Guest
- * confirmation is shown in the checkout UI; order history is an admin feature.
- */
-export async function getMyOrders(uid: string): Promise<Order[]> {
-  const snap = await getDocs(query(collection(db(), "orders"), where("userId", "==", uid)));
-  return snap.docs
-    .map(d => ({ id: d.id, ...d.data() } as Order))
-    .sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt));
 }
 
 export async function getAllOrders(): Promise<Order[]> {

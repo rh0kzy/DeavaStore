@@ -6,13 +6,11 @@ import type { User } from "firebase/auth";
 const mocks = vi.hoisted(() => ({
   onAuthStateChanged: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
-  createUserWithEmailAndPassword: vi.fn(),
   signOut: vi.fn(),
   credential: vi.fn(),
   reauthenticateWithCredential: vi.fn(),
   updatePassword: vi.fn(),
   getDoc: vi.fn(),
-  setDoc: vi.fn(),
   doc: vi.fn((_db: unknown, ...segments: string[]) => ({ path: segments.join("/") })),
   push: vi.fn(),
   authState: { currentUser: null as null | { uid: string; email?: string } },
@@ -21,7 +19,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("firebase/auth", () => ({
   onAuthStateChanged: mocks.onAuthStateChanged,
   signInWithEmailAndPassword: mocks.signInWithEmailAndPassword,
-  createUserWithEmailAndPassword: mocks.createUserWithEmailAndPassword,
   signOut: mocks.signOut,
   EmailAuthProvider: { credential: mocks.credential },
   reauthenticateWithCredential: mocks.reauthenticateWithCredential,
@@ -30,7 +27,6 @@ vi.mock("firebase/auth", () => ({
 vi.mock("firebase/firestore", () => ({
   doc: mocks.doc,
   getDoc: mocks.getDoc,
-  setDoc: mocks.setDoc,
 }));
 vi.mock("@/lib/firebase", () => ({
   auth: () => mocks.authState,
@@ -55,8 +51,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.authState.currentUser = null;
   mocks.signInWithEmailAndPassword.mockResolvedValue({});
-  mocks.createUserWithEmailAndPassword.mockResolvedValue({ user: { uid: "new-uid" } });
-  mocks.setDoc.mockResolvedValue(undefined);
   mocks.signOut.mockResolvedValue(undefined);
 });
 
@@ -77,26 +71,20 @@ describe("AuthProvider", () => {
     expect(api.isAdmin).toBe(false);
   });
 
-  it("loads the profile and admin flag for a signed-in user", async () => {
-    mocks.getDoc
-      .mockResolvedValueOnce(docSnap(true, { uid: "u1", name: "Amina" }))
-      .mockResolvedValueOnce(docSnap(true));
+  it("loads the admin flag for a signed-in user from admins/{uid}", async () => {
+    mocks.getDoc.mockResolvedValueOnce(docSnap(true));
     render(<AuthProvider><Probe /></AuthProvider>);
     await emit({ uid: "u1" } as User);
     expect(api.user?.uid).toBe("u1");
-    expect(api.profile).toMatchObject({ name: "Amina" });
     expect(api.isAdmin).toBe(true);
-    expect(mocks.doc.mock.calls.map(c => c[1])).toEqual(["users", "admins"]);
+    expect(mocks.doc.mock.calls.map(c => c[1])).toEqual(["admins"]);
   });
 
   it("treats a missing admins document as a non-admin", async () => {
-    mocks.getDoc
-      .mockResolvedValueOnce(docSnap(false))
-      .mockResolvedValueOnce(docSnap(false));
+    mocks.getDoc.mockResolvedValueOnce(docSnap(false));
     render(<AuthProvider><Probe /></AuthProvider>);
     await emit({ uid: "customer" } as User);
     expect(api.isAdmin).toBe(false);
-    expect(api.profile).toBeNull();
   });
 
   it("login delegates to Firebase sign-in and logout signs out then redirects home", async () => {
@@ -108,17 +96,6 @@ describe("AuthProvider", () => {
     expect(mocks.push).toHaveBeenCalledWith("/");
   });
 
-
-  it("signup creates a Firebase user and writes a users/{uid} profile", async () => {
-    render(<AuthProvider><Probe /></AuthProvider>);
-    await act(async () => { await api.signup("new@b.test", "secret"); });
-    expect(mocks.createUserWithEmailAndPassword).toHaveBeenCalledWith(mocks.authState, "new@b.test", "secret");
-    expect(mocks.setDoc).toHaveBeenCalled();
-    const [ref, data] = mocks.setDoc.mock.calls[0];
-    expect(ref.path).toBe("users/new-uid");
-    expect(data).toMatchObject({ uid: "new-uid", email: "new@b.test", name: "", phone: "", wilaya: "", address: "" });
-    expect(typeof data.createdAt).toBe("number");
-  });
   it("changePassword reauthenticates with the current password then updates it", async () => {
     mocks.getDoc.mockResolvedValue(docSnap(false));
     mocks.authState.currentUser = { uid: "u1", email: "a@b.test" };

@@ -54,8 +54,8 @@ function snap(data: Record<string, unknown> | null) {
   return { exists: () => data !== null, data: () => data };
 }
 
-import { placeOrder, getMyOrders, getAllOrders, setOrderStatus, deleteOrder } from "@/lib/orders";
-import { updateDoc, where } from "firebase/firestore";
+import { placeOrder, getAllOrders, setOrderStatus, deleteOrder } from "@/lib/orders";
+import { updateDoc } from "firebase/firestore";
 
 beforeEach(() => {
   tx.get.mockReset();
@@ -127,12 +127,6 @@ describe("placeOrder", () => {
     expect(tx.set.mock.calls[0][1].total).toBe(1750);
   });
 
-  it("stores the signed-in user's uid on the order", async () => {
-    await placeOrder(customer, [item(product("p1"))], "user-uid");
-    expect(tx.set.mock.calls[0][1].userId).toBe("user-uid");
-    expect(tx.set.mock.calls[0][1].customerId).toBe("guest");
-  });
-
   it("keeps one order line per color and decrements stock once by the summed quantity", async () => {
     tx.get.mockResolvedValue(snap({
       name: "Product p1", price: 1500, stock: 10,
@@ -175,16 +169,6 @@ describe("placeOrder", () => {
 });
 
 describe("order reads and status updates", () => {
-  it("getMyOrders filters by userId and sorts newest first", async () => {
-    getDocsMock.mockResolvedValue({ docs: [
-      { id: "old", data: () => ({ createdAt: 100, total: 1 }) },
-      { id: "new", data: () => ({ createdAt: { toMillis: () => 200 }, total: 2 }) },
-    ] });
-    const orders = await getMyOrders("some-uid");
-    expect(orders.map(o => o.id)).toEqual(["new", "old"]);
-    expect(vi.mocked(where).mock.calls[0]).toMatchObject(["userId", "==", "some-uid"]);
-  });
-
   it("getAllOrders sorts mixed Timestamp/number createdAt safely", async () => {
     getDocsMock.mockResolvedValue({ docs: [
       { id: "a", data: () => ({ createdAt: 10 }) },

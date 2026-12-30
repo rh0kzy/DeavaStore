@@ -6,22 +6,18 @@ import {
   onAuthStateChanged,
   reauthenticateWithCredential,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   updatePassword,
   type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { auth, db, firebaseConfigured } from "@/lib/firebase";
-import type { UserProfile } from "@/lib/types";
 
 type AuthCtx = {
   user: User | null;
-  profile: UserProfile | null;
   isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
@@ -31,7 +27,6 @@ const Ctx = createContext<AuthCtx | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -39,34 +34,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!firebaseConfigured) { setLoading(false); return; }
     return onAuthStateChanged(auth(), async u => {
       setUser(u);
-      if (!u) { setProfile(null); setIsAdmin(false); setLoading(false); return; }
-      const [p, a] = await Promise.all([
-        getDoc(doc(db(), "users", u.uid)),
-        getDoc(doc(db(), "admins", u.uid)),
-      ]);
-      setProfile(p.exists() ? p.data() as UserProfile : null);
-      setIsAdmin(a.exists());
+      if (!u) { setIsAdmin(false); setLoading(false); return; }
+      const adminSnap = await getDoc(doc(db(), "admins", u.uid));
+      setIsAdmin(adminSnap.exists());
       setLoading(false);
     });
   }, []);
 
   const value: AuthCtx = {
-    user, profile, isAdmin, loading,
+    user, isAdmin, loading,
     login: (email, password) => signInWithEmailAndPassword(auth(), email, password).then(() => undefined),
-    signup: async (email, password) => {
-      const cred = await createUserWithEmailAndPassword(auth(), email, password);
-      const profileData = {
-        uid: cred.user.uid,
-        email,
-        name: "",
-        phone: "",
-        wilaya: "",
-        address: "",
-        createdAt: Date.now(),
-      };
-      await setDoc(doc(db(), "users", cred.user.uid), profileData);
-      setProfile(profileData as UserProfile);
-    },
     logout: async () => {
       await signOut(auth());
       router.push("/");

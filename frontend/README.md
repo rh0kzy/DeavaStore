@@ -24,8 +24,8 @@ Tests use portable paths and run in CI without Python/numpy.
 
 ## Firebase
 
-- Firestore: `products`, `users`, `admins`, `orders`
-- Auth: email/password
+- Firestore: `products`, `users` (legacy customer profiles), `admins`, `orders`
+- Auth: email/password — **admin accounts only**. Customers never create an account; checkout is guest-only. Admin sign-in is at `/login` (non-admin accounts are rejected and signed out), and the admin can change the password at `/admin/settings`.
 - Firebase Storage is **no longer used**; product images are uploaded to Cloudinary instead.
 - First admin: create the Firebase Auth user, then add a document `admins/{uid}` in Firestore (manual bootstrap; rules block all other writes).
 

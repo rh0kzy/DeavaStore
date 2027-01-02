@@ -56,7 +56,10 @@ describe("buildOrderNotificationEmail", () => {
     expect(email.html).toContain("(Black)");
     expect(email.html).toContain("(Silver &amp; Gold)");
     expect(email.html).toContain('href="https://deava.store/admin/orders"');
-    expect(email.html).toContain('src="https://deava.store/images/deava-logo.png"');
+    expect(email.html).toContain('src="cid:deava-logo@deava.store"');
+    expect(email.attachments).toEqual([
+      { filename: "deava-logo.png", cid: "deava-logo@deava.store", path: expect.stringMatching(/public\/images\/deava-logo\.png$/) },
+    ]);
     expect(email.html).toContain('alt="Deava"');
     expect(email.html).toContain("6 700 DA");
   });

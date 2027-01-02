@@ -131,9 +131,7 @@ export async function POST(request: Request) {
     await transporter.sendMail({
       from: `Deava Store <${mail.user}>`,
       to: mail.to,
-      subject: email.subject,
-      text: email.text,
-      html: email.html,
+      ...email,
     });
   } catch {
     // Release the reservation so a later retry can send the email.

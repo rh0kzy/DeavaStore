@@ -41,11 +41,23 @@ describe("buildOrderNotificationEmail", () => {
   });
 
   it("escapes customer data in the HTML version", () => {
-    const email = buildOrderNotificationEmail(order, "https://deava.store");
+    const email = buildOrderNotificationEmail({
+      ...order,
+      address: "Door <2> & courtyard",
+      items: [
+        order.items[0],
+        { ...order.items[1], color: "Silver & Gold" },
+      ],
+    }, "https://deava.store/");
     expect(email.html).toContain("Amina &lt;b&gt;");
     expect(email.html).not.toContain("Amina <b>");
+    expect(email.html).toContain("Door &lt;2&gt; &amp; courtyard");
     expect(email.html).toContain("Silver Choker");
     expect(email.html).toContain("(Black)");
-    expect(email.html).toContain("https://deava.store/admin/orders");
+    expect(email.html).toContain("(Silver &amp; Gold)");
+    expect(email.html).toContain('href="https://deava.store/admin/orders"');
+    expect(email.html).toContain('src="https://deava.store/images/deava-logo.png"');
+    expect(email.html).toContain('alt="Deava"');
+    expect(email.html).toContain("6 700 DA");
   });
 });
